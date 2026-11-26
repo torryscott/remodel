@@ -42,7 +42,7 @@ Open `index.html` in a browser. `window.__bath` exposes `items`, `select`, `resi
 
 ## Hosting
 
-- GitHub Pages: repository `torryscott/Remodel` (public), branch `main`, root folder, at https://torryscott.github.io/Remodel/. `.nojekyll` is there so the files are served as they are. Pushing to `main` republishes the page within a minute or two.
+- GitHub Pages: repository `torryscott/remodel` (public), branch `main`, root folder, at https://torryscott.github.io/remodel/. The address is case-sensitive, so the repository name is kept lowercase. `.nojekyll` is there so the files are served as they are. Pushing to `main` republishes the page within a minute or two.
 - The same page is also published as a Claude artifact titled "Bathroom Renovation in 3D". That copy differs only in its `<title>`.
 
 ## Open items
