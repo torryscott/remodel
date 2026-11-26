@@ -1,0 +1,2394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bathroom Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Figtree:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: full-bleed 3D stage on graph paper; title card top-left; control dock bottom-center.
+     One option panel at a time: above the dock on a phone, down the right edge on a wide screen. */
+  --paper:#eef1f3;
+  --ink:#1c2933;
+  --ink-soft:#566571;
+  --line:#c5cfd6;
+  --surface:#ffffff;
+  --note:#6bb8da;       /* the sticky-note blue from the paper plan */
+  --note-deep:#15607f;
+  --warn:#b23a0e;
+  --font-ui:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-hand:"Architects Daughter","Bradley Hand","Segoe Print","Comic Sans MS",cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-ui);font-size:15px;line-height:1.35;overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+#app{position:relative;height:100%;overflow:hidden;background:var(--paper)}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#view.dragging{cursor:grabbing}
+#view:focus-visible{outline:3px solid var(--note-deep);outline-offset:-3px}
+button{font:inherit;color:inherit;cursor:pointer;margin:0}
+
+/* Labels that float over the model */
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-family:var(--font-hand);will-change:transform}
+.lbl.fix span{display:block;background:var(--note);color:#0d2a38;font-size:14px;line-height:1;padding:6px 9px 4px;box-shadow:0 1px 3px rgba(20,40,55,.35);transform:rotate(-2deg)}
+.lbl.fix.alt span{transform:rotate(1.5deg)}
+.lbl.fix.sel span{outline:2px solid var(--ink);outline-offset:1px}
+.lbl.dim{font-size:14px;line-height:1.1;color:var(--ink);text-shadow:0 0 2px var(--paper),0 0 4px var(--paper),0 0 7px var(--paper),0 0 10px var(--paper)}
+.lbl.dim.paper{background:var(--paper);padding:1px 5px;text-shadow:none}
+
+/* Title card, with the two display switches */
+#title{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:10px;padding:9px 12px 10px}
+#title h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+#title p{margin:2px 0 0;font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.shows{display:flex;gap:6px;margin-top:8px}
+.mini{min-height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.toggle::before{content:"";width:11px;height:11px;border:1.5px solid var(--ink-soft);border-radius:3px;flex:none}
+.toggle[aria-pressed="true"]{border-color:var(--note-deep)}
+.toggle[aria-pressed="true"]::before{background:var(--note);border-color:var(--note-deep)}
+
+/* Control dock */
+#dock{position:absolute;left:0;right:0;bottom:12px;margin:0 auto;width:min(540px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px}
+#hint{margin:0 auto;text-align:center;font-size:13px;font-weight:500;color:var(--ink-soft);background:rgba(255,255,255,.92);border-radius:999px;padding:4px 12px}
+.row{display:flex;gap:8px}
+.btn{flex:1 1 auto;min-height:44px;border:1px solid var(--line);background:rgba(255,255,255,.96);border-radius:10px;font-weight:600;font-size:14px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn[aria-pressed="true"]{border-color:var(--note-deep);background:#e3f1f8}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{min-height:38px;font-size:13.5px}
+.btn:focus-visible,.mini:focus-visible,.segb:focus-visible,.card:focus-visible,.x:focus-visible{outline:3px solid var(--note-deep);outline-offset:2px}
+.tools .btn.lead{background:var(--ink);border-color:var(--ink);color:#fff}
+.tools .btn.lead[aria-pressed="true"]{background:var(--note-deep);border-color:var(--note-deep)}
+.views{background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.views .btn{flex:1 1 0;border:0;background:transparent;min-height:42px;border-radius:8px}
+.views .btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* The option panel */
+.panel{background:rgba(255,255,255,.98);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;max-height:44vh;min-height:0}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line)}
+.phead h2{margin:0;font-size:15px;font-weight:700}
+.x{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+.pbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0}
+.note{margin:0;font-size:13px;color:var(--ink-soft)}
+#selInfo{margin:0;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:7px}
+#selInfo.warn{color:var(--warn);font-weight:600}
+#selInfo.warn::before{content:"!";flex:none;width:18px;height:18px;border-radius:50%;background:var(--warn);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.sec{display:flex;flex-direction:column;gap:7px;padding-top:10px;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec h3{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);display:flex;justify-content:space-between;gap:8px}
+.sec h3 span{letter-spacing:0;text-transform:none;font-weight:600;font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* Choice buttons */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#eef1f3;border-radius:10px;padding:3px}
+.seg.grid{grid-auto-flow:row;grid-template-columns:repeat(2,1fr)}
+.segb{min-height:36px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:600;padding:2px 6px;line-height:1.15}
+.segb[aria-pressed="true"]{background:#fff;box-shadow:0 0 0 1.5px var(--note-deep)}
+
+/* Size sliders */
+.srow{display:grid;grid-template-columns:62px 1fr 46px;align-items:center;gap:8px;font-size:13.5px}
+.srow label{font-weight:600}
+.srow output{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+.srow input{width:100%;margin:0;height:30px;accent-color:var(--note-deep)}
+
+/* Colour swatches and the colour picker */
+.swgroup{display:flex;flex-direction:column;gap:8px}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.sw{flex:none;width:32px;height:32px;padding:0;border-radius:8px;border:1px solid rgba(28,41,51,.3);background-size:cover}
+.sw.plank{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,rgba(0,0,0,0) 1px 8px)}
+.sw.custom{background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.sw[aria-pressed="true"]{outline:3px solid var(--note-deep);outline-offset:2px}
+.sw:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.picker{display:grid;grid-template-columns:minmax(0,1fr) 136px;gap:10px}
+.sv{position:relative;min-height:128px;border-radius:8px;border:1px solid rgba(28,41,51,.3);touch-action:none;cursor:crosshair;background-color:#f00;background-image:linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,rgba(255,255,255,0))}
+.sv:focus-visible{outline:3px solid var(--note-deep);outline-offset:2px}
+.svThumb{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.6);pointer-events:none}
+.pfields{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pfields label{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--ink-soft);min-width:0}
+.pfields input[type=text],.pfields input[type=number]{width:100%;min-width:0;height:30px;font:inherit;font-size:13.5px;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:0 6px;-moz-appearance:textfield;appearance:textfield}
+.pfields input::-webkit-outer-spin-button,.pfields input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pfields input:focus-visible{outline:2px solid var(--note-deep);outline-offset:1px}
+.pfields input.bad{border-color:var(--warn)}
+.hue{-webkit-appearance:none;appearance:none;width:100%;height:16px;margin:2px 0 0;border-radius:8px;border:1px solid rgba(28,41,51,.3);background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.hue::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--ink);cursor:pointer}
+.hue::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--ink);cursor:pointer}
+.hue:focus-visible{outline:3px solid var(--note-deep);outline-offset:2px}
+.hsv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+
+/* Saved versions */
+.field{width:100%;min-width:0;height:40px;font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.field:focus-visible,.codebox:focus-visible{outline:2px solid var(--note-deep);outline-offset:1px}
+.saverow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.versions{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.vrow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:5px 10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.vrow.now{border-color:var(--note-deep);box-shadow:inset 3px 0 0 var(--note)}
+.vrow img,.vrow .nopic{grid-row:span 2;width:72px;height:54px;border-radius:6px;background:var(--paper);object-fit:cover;display:block}
+.vname{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere;align-self:end}
+.vname small{display:block;font-size:12px;font-weight:500;color:var(--ink-soft);margin-top:1px}
+.vacts{display:flex;gap:6px;align-self:start}
+.vacts .btn{flex:0 1 auto;min-height:34px;padding:0 12px}
+/* The boxes for codes scroll. Their background is left a hair short of solid: a solid scrolling box
+   over the 3D view made one browser blank out a strip of the picture. */
+.codebox{display:block;width:100%;min-height:58px;resize:vertical;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:8px;padding:7px 8px;word-break:break-all}
+.msg{margin:0;font-size:13.5px;font-weight:600;color:var(--note-deep)}
+.msg.bad{color:var(--warn)}
+
+/* The item library */
+.bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.card{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;column-gap:8px;text-align:left;padding:6px 8px 6px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:68px}
+.card img{grid-row:span 2;width:56px;height:56px;border-radius:6px;background:var(--paper)}
+.card strong{font-size:13.5px;font-weight:700;align-self:end;line-height:1.15}
+.card span{font-size:11.5px;color:var(--ink-soft);align-self:start;line-height:1.2}
+
+@media (max-width:520px){
+  .lbl.fix span{font-size:12.5px;padding:5px 7px 3px}
+  .lbl.dim{font-size:12px}
+  .tools{flex-wrap:wrap}
+  .tools .btn{padding:0 6px;font-size:13.5px}
+}
+@media (max-width:699px){
+  /* with a panel open on a phone, the title card shrinks to its two switches so the room gets the space */
+  #app.busy #title{padding:6px}
+  #app.busy #title h1,#app.busy #title p{display:none}
+  #app.busy .shows{margin-top:0}
+}
+@media (min-width:900px){
+  .panel{position:fixed;right:12px;top:12px;width:348px;max-height:calc(100% - 200px)}
+}
+@media (min-width:1260px){
+  .panel{max-height:calc(100% - 24px)}
+}
+#fail{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 32px));margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;font-size:15px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view" tabindex="0" aria-label="3D model of the bathroom. Drag to turn it. Tap an item to change it."></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <header id="title">
+    <h1>Bathroom renovation</h1>
+    <p>14 ft &times; 9&prime;1&Prime; room, 8&prime;9&Prime; ceiling</p>
+    <div class="shows" role="group" aria-label="Show on the model">
+      <button class="mini toggle" id="tLabels" type="button" aria-pressed="true">Labels</button>
+      <button class="mini toggle" id="tDims" type="button" aria-pressed="false">Measurements</button>
+    </div>
+  </header>
+
+  <div id="dock">
+    <p id="hint" role="status"></p>
+
+    <section id="panel" class="panel" aria-labelledby="pTitle" hidden>
+      <div class="phead"><h2 id="pTitle"></h2><button class="x" id="pClose" type="button" aria-label="Close this panel">&times;</button></div>
+      <div class="pbody" id="pBody"></div>
+    </section>
+
+    <div class="row tools">
+      <button class="btn lead" id="bAdd" type="button" aria-pressed="false">+ Add item</button>
+      <button class="btn" id="bRoom" type="button" aria-pressed="false">Room colors</button>
+      <button class="btn" id="bSaves" type="button" aria-pressed="false">Save / load</button>
+      <button class="btn" id="bUndo" type="button" disabled>Undo</button>
+    </div>
+
+    <div class="row views" role="group" aria-label="View">
+      <button class="btn" id="vOverview" type="button" data-view="overview" aria-pressed="true">Overview</button>
+      <button class="btn" id="vPlan" type="button" data-view="plan" aria-pressed="false">Floor plan</button>
+      <button class="btn" id="vWalk" type="button" data-view="walk" aria-pressed="false">Walk inside</button>
+    </div>
+  </div>
+
+  <p id="fail" hidden></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Reflector.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  function fail(msg) {
+    $('fail').textContent = msg; $('fail').hidden = false;
+    $('dock').hidden = true; $('title').hidden = true;
+  }
+  if (!window.THREE || !THREE.OrbitControls) {
+    fail('The 3D viewer could not load. Check the internet connection, then reload this page.');
+    return;
+  }
+  if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
+
+  /* ------------------------------------------------------------------
+     Measurements from the paper plan, in feet.
+     Plan x runs left to right along the back wall; plan z runs from the
+     back wall (0) to the door wall (D).
+     ------------------------------------------------------------------ */
+  const IN = 1 / 12;
+  const W = 14;                        // 14 ft wall to wall
+  const D = 9 + 1 * IN;                // 9'1" back wall to door wall
+  const H = 8 + 9 * IN;                // 8'9" ceiling
+  const T = 4.5 * IN;                  // wall thickness (not on the plan)
+  const DOOR_X0 = 3.75, DOOR_X1 = 7.75;// 4 ft opening, 6'3" from the right wall
+  const DOOR_H = 6 + 8 * IN;           // door height (not on the plan)
+  const BUMP_W = 8 * IN, BUMP_L = 3;   // hatched block in the back-left corner
+  const OVERHANG = 1.5, CLEAR = 6.75;  // 18" x 18" corner overhang, 6'9" below
+  const PART_X1 = DOOR_X0 - 6 * IN;    // wall by the toilet: 6" from the door
+  const PART_T = 5 * IN, PART_L = 2 + 7 * IN;
+  const EYE = 5.25;                    // eye height when walking inside
+  const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rad = THREE.MathUtils.degToRad, clamp = THREE.MathUtils.clamp;
+
+  /* ---------------- Renderer, scene, lights ---------------- */
+  const app = $('app'), canvas = $('view');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  } catch (e) {
+    fail('This browser could not start 3D graphics. Try the current version of Chrome, Safari, Edge or Firefox.');
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+  const PAPER = 0xeef1f3;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(PAPER, 40, 120);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.2, 2000);
+  camera.position.set(-8, 16, 20);
+
+  let ENV = 0;
+  if (THREE.RoomEnvironment) {
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+    ENV = 0.34;
+  }
+  // Daylight-like fill from above gives the grounded shadows; the ceiling lights
+  // added later shade the walls.
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdc6ba, ENV ? 0.2 : 0.7));
+  const sun = new THREE.DirectionalLight(0xfff3e2, 0.46);
+  sun.position.set(-1.6, 18, 2.4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -11; sun.shadow.camera.right = 11;
+  sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 40;
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
+  scene.add(sun, sun.target);
+
+  // Everything is built in plan coordinates inside this group, then centred.
+  const world = new THREE.Group();
+  world.position.set(-W / 2, 0, -D / 2);
+  scene.add(world);
+
+  // For thin layers that lie on another surface (shading, shadows, the selection mark):
+  // drawn a touch nearer than they are, so the surface beneath never shows through in patches.
+  const ONTOP = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 };
+
+  /* ---------------- Small helpers ---------------- */
+  function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ envMapIntensity: ENV }, o)); }
+  function mesh(geo, mat, x, y, z, cast) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = cast !== false; m.receiveShadow = true;
+    return m;
+  }
+  function box(w, h, d, mat, x, y, z, cast) { return mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, cast); }
+  function rbox(w, h, d, r, mat, x, y, z) {
+    const g = THREE.RoundedBoxGeometry ? new THREE.RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d);
+    return mesh(g, mat, x, y, z);
+  }
+  function cyl(r1, r2, h, mat, x, y, z, seg) { return mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 28), mat, x, y, z); }
+  // A shape drawn on the floor (x, z) and raised from y0 to y1.
+  function shapeOf(points) {
+    const s = new THREE.Shape();
+    points.forEach((p, i) => { if (i) s.lineTo(p[0], -p[1]); else s.moveTo(p[0], -p[1]); });
+    s.closePath();
+    return s;
+  }
+  function prismShape(shape, y0, y1, mat, round) { // `round` eases the top and bottom edges
+    const b = round || 0;
+    const g = new THREE.ExtrudeGeometry(shape, b
+      ? { depth: y1 - y0 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 3, curveSegments: 28 }
+      : { depth: y1 - y0, bevelEnabled: false, curveSegments: 28 });
+    g.rotateX(-Math.PI / 2); g.translate(0, y0 + b, 0);
+    return mesh(g, mat);
+  }
+  function prism(points, y0, y1, mat) { return prismShape(shapeOf(points), y0, y1, mat); }
+  function rect(w, d) { return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]; }
+  function rectAt(x0, z0, x1, z1) { return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; }
+  function offsetPoly(poly, off) {
+    let area = 0;
+    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; area += a[0] * b[1] - b[0] * a[1]; }
+    const s = area > 0 ? 1 : -1, n = poly.length, out = [];
+    for (let i = 0; i < n; i++) {
+      const p = poly[(i + n - 1) % n], v = poly[i], q = poly[(i + 1) % n];
+      let ax = v[0] - p[0], az = v[1] - p[1], bx = q[0] - v[0], bz = q[1] - v[1];
+      const al = Math.hypot(ax, az), bl = Math.hypot(bx, bz);
+      const n1x = s * az / al, n1z = -s * ax / al, n2x = s * bz / bl, n2z = -s * bx / bl;
+      const k = off / (1 + n1x * n2x + n1z * n2z);
+      out.push([v[0] + (n1x + n2x) * k, v[1] + (n1z + n2z) * k]);
+    }
+    return out;
+  }
+  let seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function canvasTex(w, h, draw, rx, ry) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx || 1, ry || 1);
+    t.anisotropy = maxAniso;
+    return t;
+  }
+
+  /* ---------------- Textures ----------------
+     Everything is drawn on canvases at start-up, so the page needs no image files.
+     Most are pale so a material colour can tint them. */
+  // Graph paper under the model: bold lines every foot, fine lines every 3 inches, like the paper plan.
+  const GROUND = 2400;
+  const paperTex = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#eef1f3'; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(56,84,106,0.13)';
+    for (let i = 1; i < 4; i++) { c.fillRect(i * 64, 0, 1, h); c.fillRect(0, i * 64, w, 1); }
+    c.fillStyle = 'rgba(56,84,106,0.34)';
+    c.fillRect(0, 0, 1, h); c.fillRect(w - 1, 0, 1, h); c.fillRect(0, 0, w, 1); c.fillRect(0, h - 1, w, 1);
+  }, GROUND, GROUND);
+
+  // Luxury vinyl plank: 7 x 48 inch planks running the long way of the room, joints staggered.
+  // The canvas covers two planks end to end (8 ft) by eight rows.
+  const LVP_ROWS = 8, LVP_LEN = 8, LVP_ACROSS = LVP_ROWS * 7 * IN;
+  const lvpTex = canvasTex(2048, 1024, (c, w, h) => {
+    const rh = h / LVP_ROWS, half = w / 2;
+    for (let r = 0; r < LVP_ROWS; r++) {
+      const off = Math.floor(rnd() * half), y = r * rh;
+      for (let p = 0; p < 2; p++) {
+        const tone = 220 + Math.floor(rnd() * 36), grain = [];
+        for (let i = 0; i < 46; i++) grain.push([rnd() * half, rnd() * rh, 60 + rnd() * half * 0.7, rnd() > 0.45, 0.03 + rnd() * 0.07, 1 + rnd() * 2]);
+        [off + p * half, off + p * half - w].forEach((x) => { // drawn twice so a plank can wrap round the canvas edge
+          c.save(); c.beginPath(); c.rect(x, y, half, rh); c.clip();
+          c.fillStyle = 'rgb(' + tone + ',' + tone + ',' + tone + ')'; c.fillRect(x, y, half, rh);
+          grain.forEach((g) => { c.fillStyle = (g[3] ? 'rgba(70,52,36,' : 'rgba(255,255,255,') + g[4] + ')'; c.fillRect(x + g[0] - g[2] / 2, y + g[1], g[2], g[5]); });
+          c.fillStyle = 'rgba(45,34,24,0.4)'; c.fillRect(x, y, 2, rh);
+          c.restore();
+        });
+      }
+      c.fillStyle = 'rgba(45,34,24,0.36)'; c.fillRect(0, y, w, 2);
+      c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(0, y + 2, w, 1);
+    }
+  }, W / LVP_LEN, D / LVP_ACROSS);
+
+  // Wood grain for cabinets, pale so the finish colour stains it. The grain runs up the
+  // canvas, which covers 1.5 ft across the grain and 3 ft along it.
+  const GRAIN_W = 1.5, GRAIN_L = 3;
+  const grainTex = canvasTex(512, 1024, (c, w, h) => {
+    c.fillStyle = '#efeae2'; c.fillRect(0, 0, w, h);
+    const stripe = (x, wd, style) => { c.fillStyle = style; c.fillRect(x, 0, wd, h); c.fillRect(x - w, 0, wd, h); };
+    const tone = (lo, hi, lo2, hi2) => rnd() > 0.5 ? 'rgba(94,66,40,' + (lo + rnd() * hi) + ')' : 'rgba(255,255,255,' + (lo2 + rnd() * hi2) + ')';
+    for (let i = 0; i < 46; i++) stripe(rnd() * w, 10 + rnd() * 46, tone(0.03, 0.06, 0.05, 0.1));     // broad bands
+    for (let i = 0; i < 420; i++) stripe(rnd() * w, 1 + rnd() * 2.2, tone(0.035, 0.085, 0.05, 0.1));  // fine lines
+    for (let i = 0; i < 900; i++) { // short pores, so the direction of the grain shows
+      const x = rnd() * w, y = rnd() * h, len = 14 + rnd() * 70;
+      c.fillStyle = 'rgba(70,48,28,' + (0.06 + rnd() * 0.1) + ')';
+      c.fillRect(x, y, 1, len); c.fillRect(x, y - h, 1, len);
+    }
+  });
+
+  // Helpers for stone: everything is drawn nine times, shifted by the canvas size, so the texture tiles.
+  function wrapped(w, h, fn) { for (let ox = -w; ox <= w; ox += w) for (let oy = -h; oy <= h; oy += h) fn(ox, oy); }
+  function clouds(c, w, h, n, rgb, alpha) {
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * w, y = rnd() * h, r = 40 + rnd() * 150, k = 0.35 + rnd() * 0.5, a = rnd() * 3.14;
+      c.fillStyle = 'rgba(' + rgb + ',' + alpha + ')';
+      wrapped(w, h, (ox, oy) => { c.beginPath(); c.ellipse(x + ox, y + oy, r, r * k, a, 0, 6.3); c.fill(); });
+    }
+  }
+  function vein(c, w, h, rgb, weight) {
+    const pts = [];
+    let x = rnd() * w, y = rnd() * h, a = (0.5 + rnd() * 0.9) * (rnd() > 0.5 ? 1 : -1) + (rnd() > 0.5 ? 0 : Math.PI);
+    for (let i = 0, n = 14 + Math.floor(rnd() * 22); i < n; i++) { pts.push([x, y]); a += (rnd() - 0.5) * 0.75; x += Math.cos(a) * 34; y += Math.sin(a) * 34; }
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    [[18, 0.04], [7, 0.085], [1.7, 0.4]].forEach((s) => {
+      c.lineWidth = s[0] * weight; c.strokeStyle = 'rgba(' + rgb + ',' + s[1] + ')';
+      wrapped(w, h, (ox, oy) => { c.beginPath(); pts.forEach((p, i) => { if (i) c.lineTo(p[0] + ox, p[1] + oy); else c.moveTo(p[0] + ox, p[1] + oy); }); c.stroke(); });
+    });
+  }
+  function speckle(c, w, h, n, colors, rmax) {
+    for (let i = 0; i < n; i++) {
+      c.fillStyle = colors[Math.floor(rnd() * colors.length)];
+      c.beginPath(); c.arc(rnd() * w, rnd() * h, 0.5 + rnd() * rmax, 0, 6.3); c.fill();
+    }
+  }
+  const carraraTex = canvasTex(1024, 1024, (c, w, h) => {      // 4 ft square
+    c.fillStyle = '#f0efeb'; c.fillRect(0, 0, w, h);
+    clouds(c, w, h, 36, '150,156,164', 0.03);
+    for (let i = 0; i < 11; i++) vein(c, w, h, '126,132,140', 0.5 + rnd() * 0.9);
+  }, 0.25, 0.25);
+  const calacattaTex = canvasTex(1024, 1024, (c, w, h) => {
+    c.fillStyle = '#f5f3ed'; c.fillRect(0, 0, w, h);
+    clouds(c, w, h, 18, '176,160,130', 0.03);
+    for (let i = 0; i < 5; i++) vein(c, w, h, '112,112,116', 1.3 + rnd() * 1.2);
+    for (let i = 0; i < 4; i++) vein(c, w, h, '178,140,74', 0.8 + rnd() * 0.9);
+  }, 0.25, 0.25);
+  const soapstoneTex = canvasTex(1024, 1024, (c, w, h) => {
+    c.fillStyle = '#39423f'; c.fillRect(0, 0, w, h);
+    clouds(c, w, h, 30, '20,26,24', 0.08); clouds(c, w, h, 24, '110,126,120', 0.035);
+    for (let i = 0; i < 6; i++) vein(c, w, h, '196,208,202', 0.45 + rnd() * 0.5);
+  }, 0.25, 0.25);
+  const grayGraniteTex = canvasTex(512, 512, (c, w, h) => {    // 2 ft square
+    c.fillStyle = '#b3b2ad'; c.fillRect(0, 0, w, h);
+    speckle(c, w, h, 9000, ['#2a2a2c', '#6f6e6c', '#e9e7e2', '#8f8d89', '#d2d0ca'], 1.9);
+  }, 0.5, 0.5);
+  const blackGraniteTex = canvasTex(512, 512, (c, w, h) => {
+    c.fillStyle = '#18191b'; c.fillRect(0, 0, w, h);
+    speckle(c, w, h, 6000, ['#2c2e32', '#0b0b0c', '#3d4046'], 1.8); speckle(c, w, h, 500, ['#9aa0a6', '#6d737a'], 0.8);
+  }, 0.5, 0.5);
+  const tanGraniteTex = canvasTex(512, 512, (c, w, h) => {
+    c.fillStyle = '#bfa987'; c.fillRect(0, 0, w, h);
+    speckle(c, w, h, 8500, ['#5d4a38', '#e6d9c2', '#8a6f52', '#2b2420', '#d0b792'], 2.1);
+  }, 0.5, 0.5);
+  const butcherTex = canvasTex(512, 512, (c, w, h) => {        // 2 ft square: 1.5 inch staves
+    for (let r = 0; r < 16; r++) {
+      const off = Math.floor(rnd() * w);
+      for (let p = 0; p < 2; p++) {
+        const t = 0.82 + rnd() * 0.18, x0 = off + p * w / 2;
+        [x0, x0 - w].forEach((x) => {
+          c.fillStyle = 'rgb(' + Math.round(214 * t) + ',' + Math.round(170 * t) + ',' + Math.round(118 * t) + ')';
+          c.fillRect(x, r * 32, w / 2, 32);
+          c.fillStyle = 'rgba(70,45,20,0.35)'; c.fillRect(x, r * 32, 1.5, 32);
+        });
+      }
+      for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(90,58,26,' + (0.04 + rnd() * 0.08) + ')'; c.fillRect(rnd() * w, r * 32 + rnd() * 32, 40 + rnd() * 160, 1); }
+      c.fillStyle = 'rgba(70,45,20,0.3)'; c.fillRect(0, r * 32, w, 1.5);
+    }
+  }, 0.5, 0.5);
+
+  // Wall tile patterns: pale tile with darker grout. The same canvas gives the grout its relief.
+  function tileCell(c, cw, x, y, w, h) {
+    const t = 236 + Math.floor(rnd() * 16);
+    c.fillStyle = 'rgb(' + t + ',' + t + ',' + (t - 2) + ')';
+    [x, x - cw].forEach((px) => c.fillRect(px + 1.5, y + 1.5, w - 3, h - 3));
+  }
+  function tilePattern(px, feet, cells) {
+    return canvasTex(px, px, (c) => { c.fillStyle = '#aeb3b3'; c.fillRect(0, 0, px, px); cells((x, y, w, h) => tileCell(c, px, x, y, w, h)); }, 1 / feet, 1 / feet);
+  }
+  const subwayTex = tilePattern(256, 1, (cell) => { for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) cell((r % 2 ? 64 : 0) + k * 128, r * 64, 128, 64); });
+  const stackTex = tilePattern(256, 1, (cell) => { for (let k = 0; k < 4; k++) cell(k * 64, 0, 64, 256); });
+  const squareTex = tilePattern(512, 4 / 3, (cell) => { for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) cell(k * 128, r * 128, 128, 128); });
+  const largeTex = tilePattern(512, 2, (cell) => { cell(0, 0, 512, 256); cell(256, 256, 512, 256); });
+
+  // Soft shading used where surfaces meet, and under things that stand on the floor.
+  const aoTex = canvasTex(8, 64, (c, w, h) => {
+    const g = c.createLinearGradient(0, h, 0, 0);
+    g.addColorStop(0, 'rgba(18,24,30,1)'); g.addColorStop(0.35, 'rgba(18,24,30,0.42)'); g.addColorStop(1, 'rgba(18,24,30,0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  });
+  aoTex.wrapS = aoTex.wrapT = THREE.ClampToEdgeWrapping;
+  const blobTex = canvasTex(128, 128, (c) => {
+    c.shadowColor = 'rgba(18,24,30,0.9)'; c.shadowBlur = 10; c.fillStyle = 'rgba(18,24,30,0.7)';
+    c.fillRect(12, 12, 104, 104);
+  });
+  blobTex.wrapS = blobTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  /* ---------------- The option banks ---------------- */
+  function chip(tex) { // a small picture of a texture, for a swatch button
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    c.getContext('2d').drawImage(tex.image, 0, 0, 256, 256, 0, 0, 64, 64);
+    return 'url(' + c.toDataURL() + ')';
+  }
+  const FLOORS = [
+    { id: 'oak', name: 'Natural oak', hex: '#c9a57a' },
+    { id: 'honey', name: 'Honey', hex: '#d3a35c' },
+    { id: 'hickory', name: 'Hickory', hex: '#a6744a' },
+    { id: 'walnut', name: 'Walnut', hex: '#6f4b35' },
+    { id: 'espresso', name: 'Espresso', hex: '#43312a' },
+    { id: 'driftwood', name: 'Driftwood', hex: '#a89d8c' },
+    { id: 'ash', name: 'Ash gray', hex: '#8c8a86' },
+    { id: 'whitewash', name: 'Whitewash', hex: '#ded5c5' }
+  ];
+  const FLOOR_DEFAULT = 'driftwood';
+  const WALLS = [
+    { name: 'Warm white', hex: '#e9e4da' }, { name: 'Bright white', hex: '#f4f3ee' }, { name: 'Greige', hex: '#cdc5b4' },
+    { name: 'Soft gray', hex: '#cfd2d1' }, { name: 'Sage', hex: '#b9c6b0' }, { name: 'Mist blue', hex: '#bfd3dc' },
+    { name: 'Blush', hex: '#e6cfc6' }, { name: 'Navy', hex: '#34475a' }
+  ];
+  const CABS = [ // cabinet finishes: stained wood shows grain, paint is flat colour
+    { name: 'Natural oak', hex: '#c9a57a', wood: true }, { name: 'Walnut', hex: '#7a543a', wood: true }, { name: 'Gray oak', hex: '#a59c8e', wood: true },
+    { name: 'White', hex: '#f3f2ee', wood: false }, { name: 'Cream', hex: '#e8dfcc', wood: false }, { name: 'Sage', hex: '#98a68c', wood: false },
+    { name: 'Navy', hex: '#2e4057', wood: false }, { name: 'Charcoal', hex: '#3d4247', wood: false }, { name: 'Black', hex: '#1e2022', wood: false }
+  ];
+  const TOPS = [ // countertops
+    { id: 'quartz', name: 'White quartz', hex: '#f4f3ef', rough: 0.2 },
+    { id: 'carrara', name: 'Carrara marble', tex: carraraTex, rough: 0.12 },
+    { id: 'calacatta', name: 'Calacatta gold marble', tex: calacattaTex, rough: 0.12 },
+    { id: 'graygranite', name: 'Gray granite', tex: grayGraniteTex, rough: 0.16 },
+    { id: 'tangranite', name: 'Tan granite', tex: tanGraniteTex, rough: 0.16 },
+    { id: 'blackgranite', name: 'Black granite', tex: blackGraniteTex, rough: 0.1 },
+    { id: 'soapstone', name: 'Soapstone', tex: soapstoneTex, rough: 0.42 },
+    { id: 'butcher', name: 'Butcher block', tex: butcherTex, rough: 0.5 }
+  ];
+  TOPS.forEach((t) => { t.css = t.tex ? chip(t.tex) : null; });
+  const TILES = [ // shower wall finishes
+    { id: 'subway', name: 'Subway', tex: subwayTex },
+    { id: 'stack', name: 'Stacked', tex: stackTex },
+    { id: 'square', name: 'Square', tex: squareTex },
+    { id: 'large', name: 'Large format', tex: largeTex },
+    { id: 'marble', name: 'Marble slab', tex: carraraTex, flat: true },
+    { id: 'solid', name: 'Solid panel', tex: null, flat: true }
+  ];
+  const TILE_COLORS = [
+    { name: 'White', hex: '#ffffff' }, { name: 'Cream', hex: '#f1e9d8' }, { name: 'Soft gray', hex: '#c9cdcc' }, { name: 'Sage', hex: '#b5c4ad' },
+    { name: 'Sky blue', hex: '#b9d3df' }, { name: 'Deep green', hex: '#3f5f52' }, { name: 'Charcoal', hex: '#4a4f54' }
+  ];
+  const WD_COLORS = [
+    { name: 'White', hex: '#f3f4f5' }, { name: 'Silver', hex: '#c6c9cd' }, { name: 'Graphite', hex: '#565b61' }, { name: 'Black', hex: '#222427' },
+    { name: 'Champagne', hex: '#d8cab2' }, { name: 'Navy', hex: '#2f4057' }, { name: 'Sage', hex: '#9fae98' }
+  ];
+  const PULLS = [{ v: 'bar', label: 'Bar' }, { v: 'arch', label: 'Arch' }, { v: 'knob', label: 'Knob' }, { v: 'cup', label: 'Cup' }, { v: 'none', label: 'None' }];
+  const SHINE = 'linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,0) 55%)';
+  const METALS = [ // hardware finishes
+    { id: 'black', name: 'Matte black', hex: '#23272b', metal: 0.6, rough: 0.42 },
+    { id: 'nickel', name: 'Brushed nickel', hex: '#b9bcbf', metal: 1, rough: 0.34, css: SHINE },
+    { id: 'chrome', name: 'Polished chrome', hex: '#e8ecef', metal: 1, rough: 0.1, css: SHINE },
+    { id: 'brass', name: 'Brushed brass', hex: '#c9a35a', metal: 1, rough: 0.3, css: SHINE },
+    { id: 'bronze', name: 'Oil-rubbed bronze', hex: '#4b3a2c', metal: 0.85, rough: 0.45 }
+  ];
+  const SHOWERS = [
+    { v: 'neo', label: 'Angled corner' }, { v: 'square', label: 'Square corner' }, { v: 'curved', label: 'Curved corner' },
+    { v: 'walkin', label: 'Walk-in, no door' }, { v: 'alcove', label: 'Alcove, sliding doors' }
+  ];
+
+  /* ---------------- Materials shared by the whole room ---------------- */
+  function phys(o) { return new THREE.MeshPhysicalMaterial(Object.assign({ envMapIntensity: ENV }, o)); }
+  const M = {
+    wall: std({ color: WALLS[0].hex, roughness: 0.93 }),
+    wallCut: std({ color: 0x7d8891, roughness: 0.9 }),
+    ceiling: std({ color: 0xffffff, roughness: 0.95, emissive: 0x4a4946 }),
+    floor: std({ map: lvpTex, bumpMap: lvpTex, bumpScale: 0.004, color: FLOORS.filter((o) => o.id === FLOOR_DEFAULT)[0].hex, roughness: 0.46, envMapIntensity: ENV * 1.4 }),
+    trim: std({ color: 0xfbfbf8, roughness: 0.4 }),
+    porcelain: phys({ color: 0xffffff, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06 }),
+    porcelainIn: phys({ color: 0xffffff, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide }),
+    acrylic: phys({ color: 0xfafafa, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+    showerFloor: std({ color: 0xe6e9e8, roughness: 0.6 }),
+    chrome: std({ color: 0xe8ecef, metalness: 1, roughness: 0.14, envMapIntensity: 1 }),
+    nickel: std({ color: 0xc9ccd0, metalness: 1, roughness: 0.32, envMapIntensity: 1 }),
+    steel: std({ color: 0xb9bdc2, metalness: 1, roughness: 0.38, envMapIntensity: 1 }),
+    blackMetal: std({ color: 0x23272b, metalness: 0.6, roughness: 0.42 }),
+    glass: std({ color: 0xd4ecf1, transparent: true, opacity: 0.17, roughness: 0.03, envMapIntensity: 1.3, side: THREE.DoubleSide, depthWrite: false }),
+    mirrorFake: std({ color: 0xffffff, metalness: 1, roughness: 0.04, envMapIntensity: 1 }),
+    panelDark: std({ color: 0x2a3036, roughness: 0.3, metalness: 0.3 }),
+    portGlass: phys({ color: 0x15191d, roughness: 0.06, metalness: 0.5, clearcoat: 1, envMapIntensity: 1 }),
+    drum: std({ color: 0x3a424a, roughness: 0.3, metalness: 0.8, envMapIntensity: 1 }),
+    display: new THREE.MeshBasicMaterial({ color: 0x9fd8ef }),
+    glow: new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false }),
+    kick: std({ color: 0x33302c, roughness: 0.8 }),
+    gap: std({ color: 0x241f1b, roughness: 1 }),
+    towel: std({ color: 0xf2efe8, roughness: 1 }),
+    towelB: std({ color: 0x8fa69c, roughness: 1 }),
+    drain: std({ color: 0x6b7278, metalness: 0.9, roughness: 0.4, envMapIntensity: 1 }),
+    drainDark: std({ color: 0x2b3035, metalness: 0.6, roughness: 0.6 })
+  };
+  const wallMats = [M.wall, M.wall, M.wallCut, M.wall, M.wall, M.wall]; // grey top shows where a wall is cut
+  function wallBox(x0, x1, z0, z1, y0, y1, cast) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), wallMats);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    m.receiveShadow = true; m.castShadow = !!cast;
+    return m;
+  }
+  // Per-item finishes are plain materials that these three functions repaint.
+  function paintCab(mat, cab) {
+    const map = cab.wood ? grainTex : null;
+    if (mat.map !== map) { mat.map = map; mat.bumpMap = map; mat.bumpScale = 0.0015; mat.needsUpdate = true; }
+    mat.color.set(cab.hex); mat.roughness = cab.wood ? 0.6 : 0.46;
+  }
+  function paintMetal(mat, id) {
+    const m = METALS.filter((o) => o.id === id)[0] || METALS[0];
+    mat.color.set(m.hex); mat.metalness = m.metal; mat.roughness = m.rough;
+  }
+  function paintTop(mat, id, hex) {
+    const t = TOPS.filter((o) => o.id === id)[0], map = t && t.tex ? t.tex : null;
+    if (mat.map !== map) { mat.map = map; mat.needsUpdate = true; }
+    mat.color.set(t ? (t.tex ? '#ffffff' : t.hex) : hex); mat.roughness = t ? t.rough : 0.2;
+  }
+  function paintTile(mat, id, hex) {
+    const t = TILES.filter((o) => o.id === id)[0] || TILES[0], bump = t.flat ? null : t.tex;
+    if (mat.map !== t.tex || mat.bumpMap !== bump) { mat.map = t.tex; mat.bumpMap = bump; mat.needsUpdate = true; }
+    mat.color.set(hex);
+  }
+
+  /* ---------------- Ground, floor, ceiling ---------------- */
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), new THREE.MeshBasicMaterial({ map: paperTex, toneMapped: false }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(7, -0.2, 4);
+  world.add(ground);
+  const baseShadowTex = canvasTex(256, 256, (c) => {
+    c.shadowColor = 'rgba(24,40,56,0.55)'; c.shadowBlur = 22; c.fillStyle = 'rgba(24,40,56,0.5)';
+    c.fillRect(40, 40, 176, 176);
+  });
+  const baseShadow = new THREE.Mesh(new THREE.PlaneGeometry((W + 2 * T) * 256 / 176, (D + 2 * T) * 256 / 176),
+    new THREE.MeshBasicMaterial(Object.assign({ map: baseShadowTex, transparent: true, depthWrite: false, toneMapped: false }, ONTOP)));
+  baseShadow.rotation.x = -Math.PI / 2; baseShadow.position.set(W / 2, -0.195, D / 2);
+  world.add(baseShadow);
+
+  const slabMat = M.wallCut.clone(); // the slab under the floor is drawn a touch farther away, so the floor always covers it
+  slabMat.polygonOffset = true; slabMat.polygonOffsetFactor = 2; slabMat.polygonOffsetUnits = 8;
+  const slab = box(W + 2 * T, 0.19, D + 2 * T, slabMat, W / 2, -0.105, D / 2, false);
+  world.add(slab);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M.floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(W / 2, 0, D / 2); floor.receiveShadow = true;
+  world.add(floor);
+
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M.ceiling); // faces down, so it vanishes from above
+  ceiling.rotation.x = Math.PI / 2; ceiling.position.set(W / 2, H, D / 2);
+  world.add(ceiling);
+  const CANS = [[4, 2.9], [10, 2.9], [4, 6.4], [10, 6.4]];
+  CANS.forEach((p) => {
+    const can = new THREE.Mesh(new THREE.CircleGeometry(0.26, 32), M.glow);
+    can.rotation.x = Math.PI / 2; can.position.set(p[0], H - 0.01, p[1]);
+    world.add(can);
+  });
+
+  /* ---------------- Walls and doors ---------------- */
+  const wallN = new THREE.Group(), wallS = new THREE.Group(), wallE = new THREE.Group(), wallW = new THREE.Group();
+  wallN.add(wallBox(-T, W + T, -T, 0, 0, H));
+  wallW.add(wallBox(-T, 0, 0, D, 0, H));
+  wallE.add(wallBox(W, W + T, 0, D, 0, H));
+  wallS.add(wallBox(-T, DOOR_X0, D, D + T, 0, H));
+  wallS.add(wallBox(DOOR_X1, W + T, D, D + T, 0, H));
+  wallS.add(wallBox(DOOR_X0, DOOR_X1, D, D + T, DOOR_H, H));
+  world.add(wallN, wallS, wallE, wallW);
+
+  // Door casing, both faces of the wall
+  const CAS = 3.5 * IN;
+  [[D - 0.05, D], [D + T, D + T + 0.05]].forEach((zz) => {
+    const zc = (zz[0] + zz[1]) / 2, zt = zz[1] - zz[0];
+    wallS.add(box(CAS, DOOR_H + CAS, zt, M.trim, DOOR_X0 - CAS / 2, (DOOR_H + CAS) / 2, zc, false));
+    wallS.add(box(CAS, DOOR_H + CAS, zt, M.trim, DOOR_X1 + CAS / 2, (DOOR_H + CAS) / 2, zc, false));
+    wallS.add(box(DOOR_X1 - DOOR_X0, CAS, zt, M.trim, (DOOR_X0 + DOOR_X1) / 2, DOOR_H + CAS / 2, zc, false));
+  });
+
+  // Two 2 ft doors that swing into the room
+  const doorMeshes = [];
+  function makeLeaf(sign) {
+    const g = new THREE.Group();
+    const w = 2 - 0.02, h = DOOR_H - 0.06, th = 0.115;
+    const slabMesh = rbox(w, h, th, 0.012, M.trim, sign * w / 2, h / 2 + 0.03, 0);
+    g.add(slabMesh); doorMeshes.push(slabMesh);
+    [[h * 0.69, h * 0.44], [h * 0.25, h * 0.3]].forEach((p) => {
+      [th / 2 + 0.003, -th / 2 - 0.003].forEach((z) => {
+        g.add(box(w - 0.5, p[1], 0.012, M.trim, sign * w / 2, p[0] + 0.03, z, false));
+      });
+    });
+    [1, -1].forEach((side) => {
+      const stem = cyl(0.03, 0.03, 0.12, M.nickel, sign * (w - 0.2), 3.0, side * (th / 2 + 0.06), 16);
+      stem.rotation.x = Math.PI / 2; g.add(stem);
+      g.add(mesh(new THREE.SphereGeometry(0.085, 20, 14), M.nickel, sign * (w - 0.2), 3.0, side * (th / 2 + 0.14)));
+    });
+    g.traverse((o) => { o.castShadow = false; });
+    return g;
+  }
+  const leafL = makeLeaf(1), leafR = makeLeaf(-1);
+  leafL.position.set(DOOR_X0 + 0.01, 0, D + 0.07);
+  leafR.position.set(DOOR_X1 - 0.01, 0, D + 0.07);
+  wallS.add(leafL, leafR);
+  const DOOR_OPEN = 1.32;
+  let doorTarget = DOOR_OPEN, doorAngle = DOOR_OPEN;
+  function applyDoors() { leafL.rotation.y = doorAngle; leafR.rotation.y = -doorAngle; }
+  applyDoors();
+
+  /* ---------------- Fixed features inside the room ---------------- */
+  const fixed = new THREE.Group();
+  fixed.add(wallBox(0, BUMP_W, 0, BUMP_L, 0, H));                         // hatched block
+  fixed.add(wallBox(PART_X1 - PART_T, PART_X1, D - PART_L, D, 0, H));     // wall to ceiling by the toilet
+  const soffit = prism([[BUMP_W, 0], [BUMP_W + OVERHANG, 0], [BUMP_W, OVERHANG]], CLEAR, H, M.wall); // corner overhang
+  soffit.castShadow = false; fixed.add(soffit);
+  world.add(fixed);
+
+  const DRAINS = [[2.0, 1.75], [11.4, 2.8]];
+  DRAINS.forEach((p) => {
+    const g = new THREE.Group();
+    g.add(box(0.5, 0.012, 0.5, M.drain, 0, 0.006, 0, false));
+    g.add(box(0.4, 0.02, 0.4, M.drainDark, 0, 0.01, 0, false));
+    for (let i = -1; i <= 1; i++) g.add(box(0.34, 0.03, 0.035, M.drain, 0, 0.015, i * 0.1, false));
+    g.position.set(p[0], 0, p[1]);
+    world.add(g);
+  });
+
+  /* ---------------- Trim, lighting and soft shading ---------------- */
+  // Baseboards. They belong to their wall, so they hide with it.
+  function baseboard(parent, x0, z0, x1, z1) {
+    parent.add(box(Math.abs(x1 - x0), 0.33, Math.abs(z1 - z0), M.trim, (x0 + x1) / 2, 0.165, (z0 + z1) / 2, false));
+  }
+  const BB = 0.04;
+  baseboard(wallN, BUMP_W, 0, W, BB);
+  baseboard(wallE, W - BB, 0, W, D);
+  baseboard(wallW, 0, BUMP_L, BB, D);
+  baseboard(wallS, 0, D - BB, PART_X1 - PART_T, D);
+  baseboard(wallS, PART_X1, D - BB, DOOR_X0 - CAS, D);
+  baseboard(wallS, DOOR_X1 + CAS, D - BB, W, D);
+  baseboard(fixed, BUMP_W, 0, BUMP_W + BB, BUMP_L);
+  baseboard(fixed, 0, BUMP_L, BUMP_W + BB, BUMP_L + BB);
+  baseboard(fixed, PART_X1 - PART_T - BB, D - PART_L, PART_X1 - PART_T, D);
+  baseboard(fixed, PART_X1, D - PART_L, PART_X1 + BB, D);
+  baseboard(fixed, PART_X1 - PART_T - BB, D - PART_L - BB, PART_X1 + BB, D - PART_L);
+
+  // Recessed ceiling lights: four soft pools of light, so walls shade off toward the corners.
+  CANS.forEach((p) => {
+    const l = new THREE.PointLight(0xfff0dc, 0.2, 16, 1.5);
+    l.position.set(p[0], H - 0.5, p[1]);
+    world.add(l);
+  });
+
+  // Soft darkening where a wall meets the floor, the ceiling and the next wall.
+  // (ox, oz) is one end of the wall face; `yaw` turns the face so that it looks into the room.
+  // `ends` says which end is an inside corner: both by default, or only 'start' or 'end'.
+  function shade(o) { return new THREE.MeshBasicMaterial(Object.assign({ map: aoTex, transparent: true, opacity: o, depthWrite: false, toneMapped: false }, ONTOP)); }
+  const shadeFloor = shade(0.34), shadeWall = shade(0.2);
+  function faceShade(parent, ox, oz, yaw, len, ends) {
+    const f = new THREE.Group(); f.position.set(ox, 0, oz); f.rotation.y = yaw;
+    const add = (to, geo, mat, x, y, z, rx, rz) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.userData.noPick = true; m.renderOrder = 1; to.add(m);
+    };
+    const onFloor = new THREE.Group(); onFloor.position.copy(f.position); onFloor.rotation.y = yaw; world.add(onFloor);
+    add(onFloor, new THREE.PlaneGeometry(len, 0.9), shadeFloor, len / 2, 0.006, 0.45, -Math.PI / 2, Math.PI);   // on the floor, along the wall
+    add(f, new THREE.PlaneGeometry(len, 0.7), shadeWall, len / 2, 0.35, 0.006, 0, 0);                      // foot of the wall
+    add(f, new THREE.PlaneGeometry(len, 0.8), shadeWall, len / 2, H - 0.4, 0.006, 0, Math.PI);             // top of the wall
+    if (!ends || ends === 'start') add(f, new THREE.PlaneGeometry(H, 0.7), shadeWall, 0.35, H / 2, 0.006, 0, -Math.PI / 2);      // inside corner at the start
+    if (!ends || ends === 'end') add(f, new THREE.PlaneGeometry(H, 0.7), shadeWall, len - 0.35, H / 2, 0.006, 0, Math.PI / 2);   // inside corner at the end
+    parent.add(f);
+  }
+  faceShade(wallN, BUMP_W, 0, 0, W - BUMP_W);
+  faceShade(wallE, W, 0, -Math.PI / 2, D);
+  faceShade(wallW, 0, D, Math.PI / 2, D - BUMP_L);
+  faceShade(wallS, W, D, Math.PI, W - DOOR_X1 - CAS, 'start');
+  faceShade(wallS, PART_X1 - PART_T, D, Math.PI, PART_X1 - PART_T);
+  faceShade(fixed, BUMP_W, BUMP_L, Math.PI / 2, BUMP_L, 'end');
+  faceShade(fixed, 0, BUMP_L, 0, BUMP_W, 'start');
+  faceShade(fixed, PART_X1 - PART_T, D - PART_L, -Math.PI / 2, PART_L, 'end');
+  faceShade(fixed, PART_X1, D, Math.PI / 2, PART_L, 'start');
+
+  /* ---------------- Plan-view geometry helpers ---------------- */
+  function centroid(poly) {
+    let a = 0, cx = 0, cz = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length], k = p[0] * q[1] - q[0] * p[1];
+      a += k; cx += (p[0] + q[0]) * k; cz += (p[1] + q[1]) * k;
+    }
+    return [cx / (3 * a), cz / (3 * a)];
+  }
+  function bounds(pts) { // [x0, z0, x1, z1]
+    const b = [Infinity, Infinity, -Infinity, -Infinity];
+    pts.forEach((p) => { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); });
+    return b;
+  }
+  function inPoly(x, z, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+    }
+    return inside;
+  }
+  function overlap(A, B) { // do two convex outlines overlap? (touching edges do not count)
+    const eps = 0.03;
+    for (let pass = 0; pass < 2; pass++) {
+      const P = pass ? B : A;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i], b = P[(i + 1) % P.length];
+        let nx = -(b[1] - a[1]), nz = b[0] - a[0];
+        const l = Math.hypot(nx, nz); if (!l) continue; nx /= l; nz /= l;
+        let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+        A.forEach((p) => { const t = p[0] * nx + p[1] * nz; a0 = Math.min(a0, t); a1 = Math.max(a1, t); });
+        B.forEach((p) => { const t = p[0] * nx + p[1] * nz; b0 = Math.min(b0, t); b1 = Math.max(b1, t); });
+        if (a1 <= b0 + eps || b1 <= a0 + eps) return false;
+      }
+    }
+    return true;
+  }
+  function ftBox(w, h, d, mat, x, y, z) { // a box whose texture is laid out in feet, so tile and stone keep their scale
+    const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
+    const per = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (let i = 0; i < uv.count; i++) { const s = per[Math.floor(i / 4)]; uv.setXY(i, uv.getX(i) * s[0], uv.getY(i) * s[1]); }
+    return mesh(g, mat, x, y, z);
+  }
+
+  // A piece of cabinet wood. `grain` says which way the grain runs: 'v' up and down, or
+  // 'h' along the piece's width. Every piece starts at its own place in the wood, so the
+  // grain never carries on from one piece into the next, as it would not on a real door.
+  let grainN = 0;
+  function wbox(w, h, d, mat, x, y, z, grain, cast) {
+    const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
+    grainN++;
+    const o1 = Math.sin(grainN * 12.9898) * 43758.5453, o2 = Math.sin(grainN * 78.233) * 12543.123;
+    const u0 = o1 - Math.floor(o1), v0 = o2 - Math.floor(o2);
+    const runs = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // what u and v measure on each of the six faces
+    for (let i = 0; i < uv.count; i++) {
+      const f = runs[Math.floor(i / 4)], a = uv.getX(i) * f[0], b = uv.getY(i) * f[1];
+      if (grain === 'h') uv.setXY(i, u0 + b / GRAIN_W, v0 + a / GRAIN_L); else uv.setXY(i, u0 + a / GRAIN_W, v0 + b / GRAIN_L);
+    }
+    return mesh(g, mat, x, y, z, cast);
+  }
+
+  /* ---------------- Mirrors that really reflect the room ---------------- */
+  const MIRROR_PX = Math.min(window.innerWidth, window.innerHeight) < 600 ? 512 : 768;
+  let mirrorBusy = false;
+  const MIRROR_SKY = new THREE.Color(PAPER), keepClear = new THREE.Color();
+  function makeMirror(w, hgt, plain) {
+    if (plain || !THREE.Reflector) return mesh(new THREE.PlaneGeometry(w, hgt), M.mirrorFake, 0, 0, 0, false);
+    const k = Math.max(w, hgt);
+    const m = new THREE.Reflector(new THREE.PlaneGeometry(w, hgt), {
+      textureWidth: Math.round(MIRROR_PX * w / k), textureHeight: Math.round(MIRROR_PX * hgt / k), color: 0xe4e8e9, clipBias: 0.003
+    });
+    const draw = m.onBeforeRender;
+    m.onBeforeRender = function (r, s, c) { // one mirror at a time: a mirror seen in another mirror keeps its last picture
+      if (mirrorBusy) return;
+      mirrorBusy = true;
+      r.getClearColor(keepClear); const alpha = r.getClearAlpha();
+      r.setClearColor(MIRROR_SKY, 1); // what a mirror sees past the open walls: the paper, not black
+      try { draw(r, s, c); } finally { r.setClearColor(keepClear, alpha); mirrorBusy = false; }
+    };
+    return m;
+  }
+
+  /* ---------------- Parts shared by vanities and cabinets ---------------- */
+  // One pull on a cabinet face at z. Door pulls stand `upright`; drawer pulls lie flat.
+  function pull(g, hw, x, y, z, len, upright) {
+    const m = hw.mat, style = hw.style === 'cup' && upright ? 'knob' : hw.style; // cup pulls are for drawers; the doors beside them get knobs
+    if (style === 'none') return;
+    if (style === 'knob') {
+      const stem = cyl(0.02, 0.028, 0.07, m, x, y, z + 0.035, 12); stem.rotation.x = Math.PI / 2; g.add(stem);
+      const head = mesh(new THREE.SphereGeometry(0.055, 18, 12), m, x, y, z + 0.085); head.scale.z = 0.6; g.add(head);
+    } else if (style === 'cup') { // a hooded pull, open underneath
+      const cup = mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, x, y - 0.035, z);
+      cup.scale.set(Math.min(0.17, len / 2), 0.1, 0.085); g.add(cup);
+    } else if (style === 'arch') {
+      const geo = new THREE.TorusGeometry(len / 2, 0.019, 8, 22, Math.PI);
+      geo.scale(1, 0.36, 1); geo.rotateX(Math.PI / 2); if (upright) geo.rotateZ(Math.PI / 2);
+      g.add(mesh(geo, m, x, y, z));
+    } else { // a straight bar on two posts
+      g.add(box(upright ? 0.03 : len, upright ? len : 0.03, 0.03, m, x, y, z + 0.085));
+      [-1, 1].forEach((s) => g.add(box(0.025, 0.025, 0.07, m, x + (upright ? 0 : s * (len / 2 - 0.05)), y + (upright ? s * (len / 2 - 0.05) : 0), z + 0.04, false)));
+    }
+  }
+  // One shaker front: two stiles, two rails and a recessed centre panel, each its own piece
+  // of wood. Stiles run up and down and rails run across. The panel stands upright in a
+  // door and runs across in a drawer. Returns how far the centre sits in front of z.
+  function front(g, w, h, x, y, z, mat, drawer) {
+    const t = 0.065, lay = drawer ? 'h' : 'v';
+    if (w < 0.55 || h < 0.55) { g.add(wbox(w, h, t, mat, x, y, z + t / 2, lay)); return t; }
+    const r = Math.min(0.2, w * 0.24, h * 0.3);
+    g.add(wbox(w - 2 * r + 0.01, h - 2 * r + 0.01, t * 0.5, mat, x, y, z + t * 0.25, lay, false));
+    g.add(wbox(r, h, t, mat, x - w / 2 + r / 2, y, z + t / 2, 'v'));
+    g.add(wbox(r, h, t, mat, x + w / 2 - r / 2, y, z + t / 2, 'v'));
+    g.add(wbox(w - 2 * r, r, t, mat, x, y + h / 2 - r / 2, z + t / 2, 'h', false));
+    g.add(wbox(w - 2 * r, r, t, mat, x, y - h / 2 + r / 2, z + t / 2, 'h', false));
+    return t * 0.5;
+  }
+  // `single` says which edge a lone door's pull sits on: 1 for the right, -1 for the left.
+  function doorRow(g, x0, x1, y0, y1, z, mat, hw, pullAt, single) {
+    const n = Math.max(1, Math.round((x1 - x0) / 1.45)), bay = (x1 - x0) / n, hgt = y1 - y0, len = Math.min(0.5, hgt * 0.4);
+    const py = pullAt === 'low' ? y0 + 0.2 + len / 2 : pullAt === 'mid' ? y0 + hgt / 2 : y1 - 0.2 - len / 2;
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + (i + 0.5) * bay, side = n === 1 ? (single || 1) : (i % 2 === 0 ? 1 : -1); // pulls meet in the middle of each pair
+      front(g, bay - 0.025, hgt - 0.025, cx, y0 + hgt / 2, z, mat, false);
+      pull(g, hw, cx + side * (bay / 2 - 0.13), py, z + 0.065, len, true);
+    }
+  }
+  function drawerRows(g, x0, x1, y0, y1, z, mat, hw, rows) {
+    const cols = x1 - x0 > 3.3 ? 2 : 1, bay = (x1 - x0) / cols, n = rows || Math.max(1, Math.round((y1 - y0) / 0.8)), rh = (y1 - y0) / n;
+    for (let c = 0; c < cols; c++) for (let r = 0; r < n; r++) {
+      const cx = x0 + (c + 0.5) * bay, cy = y0 + (r + 0.5) * rh;
+      const face = front(g, bay - 0.025, rh - 0.025, cx, cy, z, mat, true);
+      pull(g, hw, cx, cy, z + face, Math.min(0.6, bay * 0.4), false);
+    }
+  }
+  // Fill a cabinet face according to the item's choices: doors, drawers, drawers above
+  // (or, in a tall cabinet, below) the doors, or a stack of drawers beside the doors.
+  // `tall` cabinets split into a lower and an upper part.
+  function cabinetFronts(g, it, x0, x1, y0, y1, z, tall) {
+    const style = it.opt.fronts, mat = it.mats.cab, hw = { style: it.opt.pull, mat: it.mats.pull }, hgt = y1 - y0;
+    const doors = (xa, xb, ya, yb, at, single) => doorRow(g, xa, xb, ya, yb, z, mat, hw, at, single);
+    const drawers = (xa, xb, ya, yb, rows) => drawerRows(g, xa, xb, ya, yb, z, mat, hw, rows);
+    const beside = (ya, yb, at) => { // the stack takes about a third of the width; doors fill the rest
+      const wd = x1 - x0, side = it.opt.drawerSide;
+      let sw = clamp(wd * 0.34, 0.95, 1.6);
+      if (wd - sw < 0.75) sw = wd / 2;
+      const s0 = side === 'left' ? x0 : side === 'center' ? (x0 + x1 - sw) / 2 : x1 - sw;
+      drawers(s0, s0 + sw, ya, yb);
+      if (s0 - x0 > 0.2) doors(x0, s0, ya, yb, at, 1);            // pulls sit next to the drawers
+      if (x1 - s0 - sw > 0.2) doors(s0 + sw, x1, ya, yb, at, -1);
+    };
+    if (style === 'drawers') drawers(x0, x1, y0, y1);
+    else if (tall) {
+      const s = y0 + (style === 'both' ? Math.min(2.6, hgt * 0.45) : 2.6);
+      if (style === 'both') drawers(x0, x1, y0, s); else if (style === 'beside') beside(y0, s, 'high'); else doors(x0, x1, y0, s, 'high');
+      doors(x0, x1, s, y1, 'low');
+    } else if (style === 'both') { const s = y1 - Math.min(0.62, hgt * 0.32); drawers(x0, x1, s, y1, 1); doors(x0, x1, y0, s, 'high'); }
+    else if (style === 'beside') beside(y0, y1, hgt > 3.6 ? 'mid' : 'high');
+    else doors(x0, x1, y0, y1, hgt > 3.6 ? 'mid' : 'high');
+  }
+  function faucet(g, cx, top, fz) { // gooseneck faucet; the spout reaches 0.4 ft forward of fz
+    g.add(cyl(0.055, 0.065, 0.06, M.chrome, cx, top + 0.03, fz, 20));
+    g.add(cyl(0.035, 0.035, 0.5, M.chrome, cx, top + 0.25, fz, 16));
+    const neck = mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 24, Math.PI), M.chrome, cx, top + 0.5, fz + 0.2);
+    neck.rotation.y = Math.PI / 2; g.add(neck);
+    g.add(cyl(0.035, 0.035, 0.07, M.chrome, cx, top + 0.47, fz + 0.4, 16));
+    g.add(cyl(0.03, 0.03, 0.14, M.chrome, cx + 0.2, top + 0.07, fz, 16));
+    g.add(box(0.04, 0.03, 0.2, M.chrome, cx + 0.2, top + 0.15, fz + 0.08));
+  }
+
+  /* ---------------- Builders ----------------
+     Each builder makes one item from its size (inches) and options, and returns
+     a group whose origin is the middle of its footprint on the floor. Local -z
+     is the back (wall side), +z is the front. `plain` skips live mirrors. */
+  function buildWasherDryer(it) {
+    // Width, depth and height are for one machine; stacking or pairing them makes the whole.
+    const g = new THREE.Group(), body = it.mats.body, s = it.size, stacked = it.opt.stack !== false;
+    const uw = s.w * IN, d = s.d * IN, bodyD = d - 2 * IN, unitH = s.h * IN, fr = d / 2, zc = fr - bodyD / 2;
+    const r = Math.min(uw, unitH * 0.86) * 0.33; // the round door
+    function unit(cx, y0) {
+      const cy = y0 + unitH * 0.43, py = y0 + unitH - 0.3;
+      g.add(rbox(uw, unitH, bodyD, 0.05, body, cx, y0 + unitH / 2, zc));
+      g.add(box(uw - 0.16, 0.36, 0.02, M.panelDark, cx, py, fr + 0.004, false));
+      const knob = cyl(0.11, 0.11, 0.07, M.chrome, cx + uw * 0.27, py, fr + 0.04, 24); knob.rotation.x = Math.PI / 2; g.add(knob);
+      g.add(box(uw * 0.27, 0.16, 0.03, M.display, cx - uw * 0.2, py, fr + 0.012, false));
+      g.add(mesh(new THREE.TorusGeometry(r, 0.075, 14, 48), M.chrome, cx, cy, fr + 0.03));
+      g.add(mesh(new THREE.CircleGeometry(r - 0.04, 40), M.portGlass, cx, cy, fr + 0.03, false));
+      g.add(mesh(new THREE.CircleGeometry(r * 0.57, 32), M.drum, cx, cy, fr + 0.06, false));
+      g.add(box(0.05, 0.3, 0.05, M.chrome, cx + r + 0.06, cy, fr + 0.05));
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => g.add(cyl(0.07, 0.07, 0.1, M.blackMetal, cx + c[0] * (uw / 2 - 0.15), 0.05, zc + c[1] * (bodyD / 2 - 0.15), 12)));
+    }
+    if (stacked) { unit(0, 0.1); unit(0, 0.12 + unitH); } else { unit(-uw / 2 - 0.02, 0.1); unit(uw / 2 + 0.02, 0.1); }
+    const w = stacked ? uw : 2 * uw + 0.04, y1 = stacked ? 0.12 + 2 * unitH : 0.1 + unitH;
+    return { group: g, w: w, d: d, poly: rect(w, d), labelY: y1 + 0.55, y1: y1 };
+  }
+
+  function buildVanity(it, plain) {
+    const g = new THREE.Group(), s = it.size, cab = it.mats.cab, topM = it.mats.top;
+    const w = s.w * IN, d = s.d * IN, top = 2.9, slabT = 0.12, cabTop = top - slabT, kick = 0.33;
+    const cw = w - 0.1, cd = d - 0.2, back = -d / 2, fr = back + cd, zc = back + cd / 2;
+    const bodyH = cabTop - kick, bodyY = (cabTop + kick) / 2;
+    // cabinet, open on top so the basins can sit in it
+    g.add(wbox(0.06, bodyH, cd, cab, -cw / 2 + 0.03, bodyY, zc, 'v'));
+    g.add(wbox(0.06, bodyH, cd, cab, cw / 2 - 0.03, bodyY, zc, 'v'));
+    g.add(wbox(cw, bodyH, 0.05, cab, 0, bodyY, back + 0.025, 'v'));
+    g.add(wbox(cw, 0.06, cd, cab, 0, kick + 0.03, zc, 'h'));
+    g.add(box(cw - 0.02, bodyH - 0.02, 0.04, M.gap, 0, bodyY, fr - 0.016, false)); // dark behind the fronts
+    g.add(box(cw - 0.12, kick, cd - 0.25, M.kick, 0, kick / 2, zc - 0.1));
+    cabinetFronts(g, it, -cw / 2, cw / 2, kick + 0.02, cabTop - 0.01, fr, false);
+    // counter with an oval cut-out per basin
+    const nb = it.opt.basins === 2 ? 2 : 1, span = w / nb;
+    const rx = clamp(span / 2 - 0.3, 0.26, 0.68), rz = clamp(d / 2 - 0.37, 0.3, 0.46), bdepth = 0.4;
+    const fz = back + 0.38, bz = fz + 0.28 + rz;
+    const slab = shapeOf(rect(w, d)), centers = [];
+    for (let i = 0; i < nb; i++) centers.push(-w / 2 + (i + 0.5) * span);
+    centers.forEach((cx) => { const hole = new THREE.Path(); hole.absellipse(cx, -bz, rx, rz, 0, Math.PI * 2, false, 0); slab.holes.push(hole); });
+    g.add(prismShape(slab, cabTop, top, topM, 0.012));
+    g.add(ftBox(w, 0.33, 0.06, topM, 0, top + 0.165, back + 0.03));
+    const onWall = new THREE.Group(), mw = clamp(span - 0.5, 1.0, 2.5);
+    centers.forEach((cx) => {
+      const bowl = mesh(new THREE.SphereGeometry(1, 40, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.porcelainIn, cx, top - 0.02, bz, false);
+      bowl.scale.set(rx, bdepth, rz); g.add(bowl);
+      const plug = mesh(new THREE.CircleGeometry(0.06, 20), M.chrome, cx, top - 0.02 - bdepth + 0.012, bz, false);
+      plug.rotation.x = -Math.PI / 2; g.add(plug);
+      faucet(g, cx, top, fz);
+      // mirror and light on the wall behind
+      // a frame of four bars; nothing sits right behind the glass, which keeps the reflection clean from far away
+      [-1, 1].forEach((sd) => {
+        onWall.add(box(0.07, 3.0, 0.1, M.blackMetal, cx + sd * (mw / 2 - 0.035), 5.3, back + 0.05, false));
+        onWall.add(box(mw - 0.14, 0.07, 0.1, M.blackMetal, cx, 5.3 + sd * 1.465, back + 0.05, false));
+      });
+      const glassM = makeMirror(mw - 0.14, 2.86, plain); glassM.position.set(cx, 5.3, back + 0.085); onWall.add(glassM);
+      onWall.add(box(Math.max(0.7, mw - 0.6), 0.1, 0.06, M.blackMetal, cx, 7.15, back + 0.03));
+      onWall.add(box(Math.max(0.5, mw - 0.8), 0.14, 0.14, M.glow, cx, 7.15, back + 0.13, false));
+    });
+    g.add(onWall);
+    return { group: g, w: w, d: d, poly: rect(w, d), labelY: 3.6, y1: top + 0.33, onWall: onWall };
+  }
+
+  function buildCabinet(it) {
+    const g = new THREE.Group(), s = it.size, cab = it.mats.cab;
+    const w = s.w * IN, d = s.d * IN, hgt = s.h * IN, back = -d / 2, fr = d / 2 - 0.07, depth = fr - back, zc = (fr + back) / 2;
+    const counter = counterHeight(it);                  // at counter height it gets a top to fold laundry on
+    const bodyTop = counter ? hgt - 0.1 : hgt, kick = hgt > 1.6 ? 0.33 : 0, bodyH = bodyTop - kick;
+    g.add(wbox(w, bodyH, depth, cab, 0, kick + bodyH / 2, zc, 'v'));
+    if (kick) g.add(box(w - 0.12, kick, Math.max(0.1, depth - 0.25), M.kick, 0, kick / 2, zc - 0.1));
+    g.add(box(w - 0.02, bodyH - 0.02, 0.02, M.gap, 0, kick + bodyH / 2, fr + 0.01, false));
+    if (counter) g.add(ftBox(w + 0.04, 0.1, d + 0.02, it.mats.top, 0, hgt - 0.05, 0));
+    cabinetFronts(g, it, -w / 2, w / 2, kick + 0.015, bodyTop - 0.01, fr, bodyH > 4.6);
+    return { group: g, w: w, d: d, poly: rect(w, d), labelY: hgt + 0.5, y1: hgt };
+  }
+  function counterHeight(it) { return it.size.h >= 29 && it.size.h <= 41; }
+
+  function buildWallCabinet(it) {
+    const g = new THREE.Group(), s = it.size, cab = it.mats.cab;
+    const w = s.w * IN, d = s.d * IN, hgt = s.h * IN, y0 = it.opt.lift * IN, back = -d / 2, fr = d / 2 - 0.07, depth = fr - back, zc = (fr + back) / 2;
+    if (it.opt.fronts === 'open') { // open shelving: a box with no doors
+      const t = 0.06, n = Math.max(1, Math.round(hgt / 1.0));
+      g.add(wbox(t, hgt, d, cab, -w / 2 + t / 2, y0 + hgt / 2, 0, 'v')); g.add(wbox(t, hgt, d, cab, w / 2 - t / 2, y0 + hgt / 2, 0, 'v'));
+      g.add(wbox(w, t, d, cab, 0, y0 + t / 2, 0, 'h')); g.add(wbox(w, t, d, cab, 0, y0 + hgt - t / 2, 0, 'h'));
+      g.add(wbox(w, hgt, 0.04, cab, 0, y0 + hgt / 2, back + 0.02, 'v', false));
+      for (let i = 1; i < n; i++) g.add(wbox(w - 2 * t, t, d - 0.06, cab, 0, y0 + i * hgt / n, 0.02, 'h'));
+    } else {
+      g.add(wbox(w, hgt, depth, cab, 0, y0 + hgt / 2, zc, 'v'));
+      g.add(box(w - 0.02, hgt - 0.02, 0.02, M.gap, 0, y0 + hgt / 2, fr + 0.01, false));
+      doorRow(g, -w / 2, w / 2, y0 + 0.01, y0 + hgt - 0.01, fr, cab, { style: it.opt.pull, mat: it.mats.pull }, 'low');
+    }
+    return { group: g, w: w, d: d, poly: rect(w, d), labelY: y0 + hgt + 0.45, y0: y0, y1: y0 + hgt };
+  }
+
+  function buildShelves(it) {
+    const g = new THREE.Group(), s = it.size, cab = it.mats.cab;
+    const w = s.w * IN, d = s.d * IN, y0 = it.opt.lift * IN, n = clamp(Math.round(it.opt.count), 1, 4), gap = 1.05;
+    for (let i = 0; i < n; i++) {
+      const y = y0 + i * gap;
+      g.add(wbox(w, 0.11, d, cab, 0, y, 0, 'h'));
+      [-1, 1].forEach((sd) => g.add(box(0.05, 0.22, d * 0.75, M.blackMetal, sd * (w / 2 - 0.25), y - 0.16, -d * 0.1, false)));
+    }
+    // a few rolled towels on the top shelf
+    const ty = y0 + (n - 1) * gap + 0.055, len = Math.min(0.9, d * 0.92), r = 0.17;
+    (w < 1.2 ? [[0, r, M.towel]] : [[-0.19, r, M.towel], [0.19, r, M.towelB], [0, r * 2.72, M.towel]]).forEach((t) => {
+      const roll = cyl(r, r, len, t[2], t[0] - (w > 2.4 ? w / 2 - 0.6 : 0), ty + t[1], 0, 20); roll.rotation.x = Math.PI / 2; g.add(roll);
+    });
+    return { group: g, w: w, d: d, poly: rect(w, d), labelY: y0 + (n - 1) * gap + 1.0, y0: y0 - 0.3, y1: y0 + (n - 1) * gap + 0.6 };
+  }
+
+  function buildShower(it) {
+    // The corner it tucks into is the back right: local (+w/2, -d/2). Tile goes on those two walls.
+    const g = new THREE.Group(), s = it.size, kind = it.opt.kind, tile = it.mats.tile;
+    const w = s.w * IN, d = s.d * IN, hw = w / 2, hd = d / 2;
+    const baseH = kind === 'walkin' ? 0.1 : 0.25, top = 6.6, gh = top - baseH, TH = 7.25;
+    let poly = rect(w, d), R = 0, acx = 0, acz = 0;
+    if (kind === 'neo') poly = [[-hw, -hd], [hw, -hd], [hw, hd], [0, hd], [-hw, 0]];
+    if (kind === 'curved') { // the front left corner is rounded
+      R = Math.min(w, d) - 0.5; acx = -hw + R; acz = hd - R;
+      poly = [[-hw, -hd], [hw, -hd], [hw, hd]];
+      for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 + i / 10 * Math.PI / 2; poly.push([acx + R * Math.cos(a), acz + R * Math.sin(a)]); }
+    }
+    // No two surfaces of the shower lie in the same plane: surfaces that do take turns
+    // showing through each other, which looks like flashing from far away or from outside.
+    // The pan is a rim around a floor that sits a little lower.
+    const floorY = baseH - 0.04, innerPoly = offsetPoly(poly, -0.2);
+    const rim = shapeOf(poly), hole = new THREE.Path();
+    innerPoly.forEach((p, i) => { if (i) hole.lineTo(p[0], -p[1]); else hole.moveTo(p[0], -p[1]); });
+    hole.closePath(); rim.holes.push(hole);
+    g.add(prismShape(rim, 0, baseH, M.acrylic));
+    const inner = prism(innerPoly, 0, floorY, M.showerFloor); inner.castShadow = false; g.add(inner);
+    let drain = null, wing = null, noWing = null;
+    if (kind === 'walkin') g.add(box(Math.min(2.5, w - 0.8), 0.03, 0.22, M.drain, 0, floorY + 0.015, -hd + 0.34, false)); // linear drain along the back
+    else { drain = cyl(0.16, 0.16, 0.03, M.chrome, 0, floorY + 0.015, 0, 24); g.add(drain); }                              // placed in place()
+    // The tile stands on the pan, and the walls butt against each other at the corners.
+    const th = TH - baseH, ty = (TH + baseH) / 2;
+    g.add(ftBox(w, th, 0.05, tile, 0, ty, -hd + 0.025));
+    g.add(ftBox(0.05, th, d - 0.05, tile, hw - 0.025, ty, 0.025));
+    if (kind === 'alcove') { // the open left side gets a built stub wall, unless a room wall is already there
+      const wt = 0.375, wl = d - 0.19, wz = -hd + 0.05 + wl / 2;
+      wing = new THREE.Group();
+      wing.add(box(wt, H - baseH, wl, M.wall, -hw + wt / 2, (H + baseH) / 2, wz));
+      wing.add(ftBox(0.05, th, wl, tile, -hw + wt + 0.025, ty, wz));
+      noWing = ftBox(0.05, th, d - 0.05, tile, -hw + 0.025, ty, 0.025);
+      g.add(wing, noWing);
+    }
+    // glass
+    function pane(a, b) {
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), ang = -Math.atan2(dz, dx), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      const p = box(len - 0.06, gh, 0.035, M.glass, mx, baseH + gh / 2, mz, false); p.rotation.y = ang; p.renderOrder = 2; g.add(p);
+      [baseH + 0.025, top].forEach((y) => { const r = box(len, 0.05, 0.06, M.chrome, mx, y, mz); r.rotation.y = ang; g.add(r); });
+    }
+    const post = (p) => g.add(cyl(0.035, 0.035, gh, M.chrome, p[0], baseH + gh / 2, p[1], 12));
+    const grip = (x, z) => g.add(cyl(0.025, 0.025, 0.8, M.chrome, x, 3.4, z, 12));
+    const A = [-hw, -hd], B = [-hw, hd], C = [hw, hd];
+    if (kind === 'neo') {
+      pane(poly[0], poly[4]); pane(poly[4], poly[3]); pane(poly[3], poly[2]);
+      [poly[0], poly[4], poly[3], poly[2]].forEach(post);
+      const dl = Math.hypot(hw, hd); grip(-hw / 2 - hd / dl * 0.11, hd / 2 + hw / dl * 0.11);
+    } else if (kind === 'curved') {
+      const P = [-hw, acz], Q = [acx, hd];
+      pane(A, P); pane(Q, C); [A, P, Q, C].forEach(post);
+      const curve = mesh(new THREE.CylinderGeometry(R, R, gh, 28, 1, true, -Math.PI / 2, Math.PI / 2), M.glass, acx, baseH + gh / 2, acz, false);
+      curve.renderOrder = 2; g.add(curve);
+      [baseH + 0.025, top].forEach((y) => {
+        const rail = mesh(new THREE.TorusGeometry(R, 0.03, 8, 28, Math.PI / 2), M.chrome, acx, y, acz);
+        rail.rotation.order = 'YXZ'; rail.rotation.set(Math.PI / 2, -Math.PI / 2, 0); g.add(rail);
+      });
+      const k = (R + 0.11) / Math.SQRT2; grip(acx - k, acz + k);
+    } else if (kind === 'walkin') { // glass down the left side and across most of the front; the gap is the way in
+      const Q = [hw - w * 0.58, hd];
+      pane(A, B); pane(Q, C); [A, B, Q, C].forEach(post);
+    } else if (kind === 'alcove') { // two sliding doors across the front
+      const z = hd - 0.07, leaf = w / 2 + 0.12;
+      [[-hw + leaf / 2, z - 0.035], [hw - leaf / 2, z + 0.035]].forEach((p) => {
+        const door = box(leaf, gh - 0.14, 0.03, M.glass, p[0], baseH + gh / 2, p[1], false); door.renderOrder = 2; g.add(door);
+      });
+      g.add(box(w, 0.12, 0.16, M.chrome, 0, top, z)); g.add(box(w, 0.07, 0.16, M.chrome, 0, baseH + 0.035, z));
+      g.add(box(Math.min(1.6, leaf - 0.5), 0.04, 0.04, M.chrome, hw - leaf / 2, 3.6, z + 0.11));
+    } else { // square corner: glass on the left and the front, with a hinged door at the front left
+      pane(A, B); pane(B, C); [A, B, C].forEach(post);
+      const dw = Math.min(2.2, w * 0.55); post([-hw + dw, hd]); grip(-hw + dw - 0.25, hd + 0.11);
+    }
+    // valve, arm and shower head on the back wall
+    const sx = hw - Math.min(1.0, w * 0.3), wallZ = -hd + 0.05;
+    const plate = cyl(0.2, 0.2, 0.03, M.chrome, sx, 4.0, wallZ + 0.015, 28); plate.rotation.x = Math.PI / 2; g.add(plate);
+    g.add(box(0.05, 0.22, 0.05, M.chrome, sx, 3.93, wallZ + 0.06));
+    const arm = cyl(0.028, 0.028, 0.8, M.chrome, sx, 6.82, wallZ + 0.38, 12); arm.rotation.x = Math.PI / 2 + 0.2; g.add(arm);
+    g.add(cyl(0.3, 0.3, 0.05, M.chrome, sx, 6.7, wallZ + 0.78, 32));
+    return { group: g, w: w, d: d, poly: poly, labelY: 7.1, y1: TH, drain: drain, wing: wing, noWing: noWing };
+  }
+
+  function buildToilet() {
+    const g = new THREE.Group();
+    const w = 20 * IN, d = 29 * IN, back = -d / 2;
+    g.add(rbox(1.5, 1.2, 0.62, 0.07, M.porcelain, 0, 1.85, back + 0.35));           // tank
+    g.add(rbox(1.58, 0.1, 0.7, 0.04, M.porcelain, 0, 2.5, back + 0.35));
+    g.add(cyl(0.09, 0.09, 0.03, M.chrome, 0, 2.56, back + 0.35, 20));                // flush button
+    g.add(rbox(0.86, 1.3, 0.8, 0.12, M.porcelain, 0, 0.65, back + 0.5));            // base under the tank
+    const prof = [[0.0, 0], [0.4, 0], [0.42, 0.06], [0.36, 0.36], [0.38, 0.72], [0.5, 1.04], [0.58, 1.24], [0.6, 1.33], [0, 1.33]]
+      .map((p) => new THREE.Vector2(p[0], p[1]));
+    const bowl = mesh(new THREE.LatheGeometry(prof, 40), M.porcelainIn, 0, 0, 0.3);
+    bowl.scale.set(1, 1, 1.42); g.add(bowl);
+    const seat = mesh(new THREE.TorusGeometry(0.5, 0.09, 12, 44), M.porcelain, 0, 1.37, 0.3);
+    seat.rotation.x = Math.PI / 2; seat.scale.set(1, 1.42, 0.45); g.add(seat);
+    const lid = cyl(0.59, 0.59, 0.07, M.porcelain, 0, 1.45, 0.3, 44); lid.scale.set(1, 1, 1.42); g.add(lid);
+    return { group: g, w: w, d: d, poly: rect(w, d), labelY: 3.1, y1: 2.58 };
+  }
+
+  function buildUtilitySink(it) { // a deep laundry tub on legs
+    const g = new THREE.Group(), s = it.size;
+    const w = s.w * IN, d = s.d * IN, top = 2.85, tubH = 1.15, t = 0.08, y0 = top - tubH, yc = y0 + tubH / 2;
+    g.add(box(w, tubH, t, M.acrylic, 0, yc, -d / 2 + t / 2)); g.add(box(w, tubH, t, M.acrylic, 0, yc, d / 2 - t / 2));
+    g.add(box(t, tubH, d - 2 * t, M.acrylic, -w / 2 + t / 2, yc, 0)); g.add(box(t, tubH, d - 2 * t, M.acrylic, w / 2 - t / 2, yc, 0));
+    g.add(box(w - 2 * t, t, d - 2 * t, M.acrylic, 0, y0 + t / 2, 0));
+    const plug = mesh(new THREE.CircleGeometry(0.07, 20), M.chrome, 0, y0 + t + 0.004, 0, false); plug.rotation.x = -Math.PI / 2; g.add(plug);
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => g.add(cyl(0.05, 0.04, y0, M.steel, c[0] * (w / 2 - 0.14), y0 / 2, c[1] * (d / 2 - 0.14), 12)));
+    g.add(box(0.5, 0.05, 0.16, M.acrylic, 0, top + 0.025, -d / 2 + 0.08));
+    faucet(g, 0, top + 0.03, -d / 2 + 0.09);
+    return { group: g, w: w, d: d, poly: rect(w, d), labelY: top + 1.2, y1: top + 0.7 };
+  }
+
+  /* ---------------- The kinds of item ----------------
+     size and limits are in inches. opt holds the style choices. mats() makes
+     the item's own materials and style() repaints them from opt. */
+  const J = (o) => JSON.parse(JSON.stringify(o));
+  const num = (n) => typeof n === 'number' && isFinite(n);
+  const OAK = { hex: CABS[0].hex, wood: true };
+  const pullMat = () => std({ envMapIntensity: 1, side: THREE.DoubleSide });
+  const cabMats = () => ({ cab: std({ roughness: 0.6 }), top: std({ roughness: 0.2, envMapIntensity: ENV * 1.6 }), pull: pullMat() });
+  const cabStyle = (it) => {
+    paintCab(it.mats.cab, it.opt.cab);
+    if (it.mats.top) paintTop(it.mats.top, it.opt.top, it.opt.topHex);
+    if (it.mats.pull) paintMetal(it.mats.pull, it.opt.metal);
+  };
+  const TYPES = {
+    vanity: { label: 'Sink', blurb: 'Vanity, one or two basins', size: { w: 36, d: 24 }, limits: { w: [18, 72], d: [16, 26] },
+      opt: { basins: 1, fronts: 'doors', drawerSide: 'right', pull: 'bar', metal: 'black', cab: OAK, top: 'quartz', topHex: '#f4f3ef' }, build: buildVanity, mats: cabMats, style: cabStyle },
+    utility: { label: 'Utility sink', blurb: 'Deep laundry tub', size: { w: 24, d: 24 }, limits: { w: [18, 36], d: [18, 26] }, opt: {}, build: buildUtilitySink },
+    cabinet: { label: 'Cabinet', blurb: 'Floor cabinet, any height', size: { w: 24, d: 24, h: 84 }, limits: { w: [9, 48], d: [9, 30], h: [12, 96] },
+      opt: { fronts: 'doors', drawerSide: 'right', pull: 'bar', metal: 'black', cab: OAK, top: 'quartz', topHex: '#f4f3ef' }, build: buildCabinet, mats: cabMats, style: cabStyle },
+    wallcab: { label: 'Wall cabinet', blurb: 'Hangs on a wall, such as over the toilet', wall: true, size: { w: 24, d: 9, h: 30 }, limits: { w: [12, 48], d: [6, 15], h: [12, 42] }, lift: [30, 84],
+      opt: { lift: 54, fronts: 'doors', pull: 'bar', metal: 'black', cab: OAK }, build: buildWallCabinet, mats: () => ({ cab: std({ roughness: 0.6 }), pull: pullMat() }), style: cabStyle },
+    shelf: { label: 'Shelves', blurb: 'Open wall shelves', wall: true, size: { w: 24, d: 8 }, limits: { w: [12, 48], d: [5, 12] }, lift: [24, 84],
+      opt: { lift: 50, count: 2, cab: OAK }, build: buildShelves, mats: () => ({ cab: std({ roughness: 0.6 }) }), style: cabStyle },
+    shower: { label: 'Shower', blurb: 'Five enclosure types', size: { w: 48, d: 48 }, limits: { w: [30, 72], d: [30, 72] }, noShadow: true,
+      opt: { kind: 'neo', tile: 'subway', tileHex: '#ffffff' }, build: buildShower,
+      mats: () => ({ tile: std({ roughness: 0.16, bumpScale: 0.012, envMapIntensity: ENV * 2.2 }) }), style: (it) => paintTile(it.mats.tile, it.opt.tile, it.opt.tileHex) },
+    toilet: { label: 'Toilet', blurb: 'Two-piece, elongated', opt: {}, build: buildToilet },
+    wd: { label: 'Washer / dryer', blurb: 'Stacked or side by side', size: { w: 27, d: 32, h: 38 }, limits: { w: [22, 30], d: [22, 36], h: [32, 44] },
+      opt: { stack: true, color: WD_COLORS[0].hex }, build: buildWasherDryer,
+      mats: () => ({ body: phys({ roughness: 0.36, metalness: 0.08, clearcoat: 0.5, clearcoatRoughness: 0.3 }) }), style: (it) => it.mats.body.color.set(it.opt.color) }
+  };
+  const BANK = ['vanity', 'utility', 'cabinet', 'wallcab', 'shelf', 'shower', 'toilet', 'wd'];
+  // The plan on the sticky notes, plus the cabinet beside the washer/dryer and one hung over the toilet.
+  const ORIGINAL = [
+    { id: 'wd', type: 'wd', x: 2.2, z: 16 * IN, q: 0 },
+    { id: 'cabinet', type: 'cabinet', x: 2.2 + 13.5 * IN + IN + 1, z: 1, q: 0 },
+    { id: 'sink1', type: 'vanity', x: 7.45, z: 1, q: 0 },
+    { id: 'shower', type: 'shower', x: 12, z: 2, q: 0 },
+    { id: 'sink2', type: 'vanity', x: 13, z: D - 1.5, q: 3 },
+    { id: 'toilet', type: 'toilet', x: 1.62, z: D - 14.5 * IN, q: 2 },
+    { id: 'toiletcab', type: 'wallcab', x: 1.62, z: D - 4.5 * IN, q: 2 }
+  ];
+
+  /* ---------------- Items in the room ---------------- */
+  const items = [];
+  let selected = null, serial = 1;
+  const haloMat = new THREE.MeshBasicMaterial(Object.assign({ color: 0x3fa0cc, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }, ONTOP));
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x1f84b3, depthTest: false, transparent: true, toneMapped: false });
+  const blobMat = new THREE.MeshBasicMaterial(Object.assign({ map: blobTex, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false }, ONTOP));
+  const COL_OK = new THREE.Color(0x3fa0cc), COL_WARN = new THREE.Color(0xd9480f);
+
+  function createItem(o) {
+    const T = o && typeof o.type === 'string' && Object.prototype.hasOwnProperty.call(TYPES, o.type) ? TYPES[o.type] : null;
+    if (!T || !num(o.x) || !num(o.z)) return null;
+    const it = { id: typeof o.id === 'string' && o.id ? o.id : o.type + '-' + Date.now().toString(36) + '-' + (serial++), type: o.type, T: T,
+      x: clamp(o.x, 0, W), z: clamp(o.z, 0, D), q: ((Math.round(num(o.q) ? o.q : 0) % 4) + 4) % 4,
+      size: T.size ? Object.assign({}, T.size) : null, opt: J(T.opt), name: T.label };
+    if (it.size && o.size) Object.keys(it.size).forEach((k) => { if (num(o.size[k])) it.size[k] = clamp(Math.round(o.size[k]), T.limits[k][0], T.limits[k][1]); });
+    if (o.opt) Object.keys(it.opt).forEach((k) => { if (typeof o.opt[k] === typeof it.opt[k] && o.opt[k] !== null) it.opt[k] = J(o.opt[k]); });
+    if (T.lift) it.opt.lift = clamp(Math.round(it.opt.lift), T.lift[0], T.lift[1]);
+    ['color', 'tileHex', 'topHex'].forEach((k) => { if (k in it.opt) it.opt[k] = cleanHex(it.opt[k], T.opt[k]); });
+    if ('cab' in it.opt) it.opt.cab = { hex: cleanHex(it.opt.cab.hex, T.opt.cab.hex), wood: it.opt.cab.wood === true };
+    it.mats = T.mats ? T.mats() : {};
+    it.group = new THREE.Group(); it.group.userData.item = it;
+    it.label = addLabel(T.label, 'fix', 'fix', null, it);
+    items.push(it); world.add(it.group);
+    if (T.style) T.style(it);
+    rebuild(it);
+    if (T.wall) hangOnWall(it);
+    keepInRoom(it); place(it);
+    return it;
+  }
+  function freeBody(it) {
+    it.group.remove(it.body, it.halo, it.edges);
+    it.body.traverse((o) => { if (o.isReflector) o.dispose(); if (o.geometry) o.geometry.dispose(); });
+    it.halo.geometry.dispose(); it.edges.geometry.dispose();
+  }
+  function destroyItem(it) {
+    freeBody(it); world.remove(it.group);
+    Object.keys(it.mats).forEach((k) => it.mats[k].dispose());
+    it.label.el.remove(); labels.splice(labels.indexOf(it.label), 1);
+    items.splice(items.indexOf(it), 1);
+    if (selected === it) selected = null;
+  }
+  function rebuild(it, plain) { // (re)make an item's 3D parts from its size and options
+    if (it.body) freeBody(it);
+    grainN = 0; // the same pieces get the same wood each time, so nothing shifts while a slider moves
+    const b = it.T.build(it, plain);
+    it.body = b.group; it.w = b.w; it.d = b.d; it.poly = b.poly; it.labelY = b.labelY; it.y0 = b.y0 || 0; it.y1 = b.y1;
+    it.onWall = b.onWall || null; it.drain = b.drain || null; it.wing = b.wing || null; it.noWing = b.noWing || null;
+    if (!it.y0 && !it.T.noShadow) { // a soft shadow where it meets the floor
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(it.w * 128 / 104, it.d * 128 / 104), blobMat);
+      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.008; sh.userData.noPick = true; sh.renderOrder = 1; it.body.add(sh);
+    }
+    it.halo = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(offsetPoly(it.poly, 0.22))), haloMat);
+    it.halo.geometry.rotateX(-Math.PI / 2);
+    it.halo.position.y = 0.02; it.halo.userData.noPick = true; it.halo.renderOrder = 3;
+    it.edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(it.w + 0.08, it.y1 - it.y0 + 0.08, it.d + 0.08)), edgeMat);
+    it.edges.position.y = (it.y0 + it.y1) / 2; it.edges.userData.noPick = true; it.edges.renderOrder = 4;
+    it.halo.visible = it.edges.visible = it === selected;
+    it.group.add(it.body, it.halo, it.edges);
+    place(it);
+  }
+  function place(it) { // put the 3D parts where the item now is
+    it.group.position.set(it.x, 0, it.z);
+    it.group.rotation.y = it.q * Math.PI / 2;
+    const a = it.q * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+    if (it.onWall) { // the mirror only hangs when the back of the vanity is against a wall
+      const gap = [it.z - it.d / 2, it.x - it.d / 2, D - it.z - it.d / 2, W - it.x - it.d / 2][it.q];
+      it.onWall.visible = gap < 0.3;
+    }
+    if (it.drain) { // the pan drain sits over an existing floor drain when the shower covers one
+      const inner = offsetPoly(it.poly, -0.3);
+      let at = centroid(it.poly);
+      DRAINS.forEach((p) => {
+        const dx = p[0] - it.x, dz = p[1] - it.z, lx = dx * c - dz * s, lz = dx * s + dz * c;
+        if (inPoly(lx, lz, inner)) at = [lx, lz];
+      });
+      it.drain.position.x = at[0]; it.drain.position.z = at[1];
+    }
+    if (it.wing) { // an alcove shower only needs its own side wall when no room wall is there
+      const open = touching(it, -c, s) !== 2;
+      it.wing.visible = open; it.noWing.visible = !open;
+    }
+  }
+  function worldPoly(it) {
+    const a = it.q * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+    return it.poly.map((p) => [it.x + p[0] * c + p[1] * s, it.z - p[0] * s + p[1] * c]);
+  }
+  function keepInRoom(it) {
+    const b = bounds(worldPoly(it)), snap = 2 * IN; // pull flush to a wall when it is nearly there
+    if (b[0] < snap) it.x -= b[0]; else if (b[2] > W - snap) it.x -= b[2] - W;
+    if (b[1] < snap) it.z -= b[1]; else if (b[3] > D - snap) it.z -= b[3] - D;
+  }
+  function hangOnWall(it) { // wall-mounted things turn to face the room from whichever wall is nearest
+    const gaps = [it.z, it.x, D - it.z, W - it.x];
+    it.q = gaps.indexOf(Math.min.apply(null, gaps));
+    if (it.q === 0) it.z = it.d / 2; else if (it.q === 1) it.x = it.d / 2; else if (it.q === 2) it.z = D - it.d / 2; else it.x = W - it.d / 2;
+  }
+  // Things overlap only if they also share some height: a wall cabinet can hang over a toilet.
+  const OBSTACLES = [
+    { name: 'the block in the corner', poly: rectAt(0, 0, BUMP_W, BUMP_L), y0: 0, y1: H },
+    { name: 'the wall by the toilet', poly: rectAt(PART_X1 - PART_T, D - PART_L, PART_X1, D), y0: 0, y1: H },
+    { name: 'the overhang', poly: [[BUMP_W, 0], [BUMP_W + OVERHANG, 0], [BUMP_W, OVERHANG]], y0: CLEAR, y1: H },
+    { name: 'the door swing', poly: rectAt(DOOR_X0, D - 2, DOOR_X1, D), y0: 0, y1: DOOR_H }
+  ];
+  const shareHeight = (a, b) => a.y0 < b.y1 - 0.02 && b.y0 < a.y1 - 0.02;
+  function clashes(it) {
+    const mine = worldPoly(it), out = [];
+    items.forEach((o) => { if (o !== it && shareHeight(it, o) && overlap(mine, worldPoly(o))) out.push('the ' + o.name.toLowerCase()); });
+    OBSTACLES.forEach((o) => { if (shareHeight(it, o) && overlap(mine, o.poly)) out.push(o.name); });
+    return out;
+  }
+  // What is the side of an item that faces (nx, nz) up against? 2 = a wall, 1 = a neighbour, 0 = nothing.
+  function touching(it, nx, nz) {
+    const b = bounds(worldPoly(it)), tol = 1.5 * IN;
+    const edge = nx ? (nx > 0 ? b[2] : b[0]) : (nz > 0 ? b[3] : b[1]);
+    if (nx ? (nx > 0 ? edge > W - tol : edge < tol) : (nz > 0 ? edge > D - tol : edge < tol)) return 2;
+    const others = items.filter((o) => o !== it && shareHeight(it, o)).map((o) => bounds(worldPoly(o)))
+      .concat([bounds(OBSTACLES[0].poly), bounds(OBSTACLES[1].poly)]);
+    return others.some((o) => nx
+      ? Math.abs(nx > 0 ? o[0] - edge : edge - o[2]) < tol && o[1] < b[3] - 0.05 && o[3] > b[1] + 0.05
+      : Math.abs(nz > 0 ? o[1] - edge : edge - o[3]) < tol && o[0] < b[2] - 0.05 && o[2] > b[0] + 0.05) ? 1 : 0;
+  }
+  // Change one dimension. The back stays where it is. A side that is up against
+  // a wall (or, failing that, a neighbour) stays put, so things grow into the open room.
+  function resize(it, key, inches) {
+    const lim = it.T.limits[key];
+    inches = clamp(Math.round(inches), lim[0], lim[1]);
+    if (inches === it.size[key]) return;
+    touch();
+    const a = it.q * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+    const left = touching(it, -c, s), right = touching(it, c, -s), w0 = it.w, d0 = it.d;
+    it.size[key] = inches;
+    rebuild(it);
+    const dw = it.w - w0, dd = it.d - d0, dir = left > right ? 1 : right > left ? -1 : 0;
+    it.x += s * dd / 2 + dir * c * dw / 2; it.z += c * dd / 2 - dir * s * dw / 2;
+    keepInRoom(it); place(it); refreshStatus();
+  }
+  function rename() { // "Sink 1", "Sink 2" when there is more than one of a kind
+    const count = {}, seen = {};
+    items.forEach((it) => { count[it.type] = (count[it.type] || 0) + 1; });
+    items.forEach((it, i) => {
+      seen[it.type] = (seen[it.type] || 0) + 1;
+      it.name = it.T.label + (count[it.type] > 1 ? ' ' + seen[it.type] : '');
+      it.label.el.firstChild.textContent = it.name;
+      it.label.el.classList.toggle('alt', i % 2 === 1);
+    });
+  }
+  // Find a clear place for a new item, trying spots outward from where it starts.
+  function settle(it) {
+    const spots = [];
+    if (it.T.wall) {
+      for (let t = 0.5; t < W; t += 0.5) { spots.push([t, 0.1]); spots.push([t, D - 0.1]); }
+      for (let t = 0.5; t < D; t += 0.5) { spots.push([0.1, t]); spots.push([W - 0.1, t]); }
+    } else for (let x = 0.5; x < W; x += 0.5) for (let z = 0.5; z < D; z += 0.5) spots.push([x, z]);
+    const ox = it.x, oz = it.z;
+    spots.sort((p, q) => Math.hypot(p[0] - ox, p[1] - oz) - Math.hypot(q[0] - ox, q[1] - oz));
+    spots.unshift([ox, oz]);
+    for (let i = 0; i < spots.length; i++) {
+      it.x = spots[i][0]; it.z = spots[i][1];
+      if (it.T.wall) hangOnWall(it);
+      keepInRoom(it);
+      if (!clashes(it).length) break;
+      if (i === spots.length - 1) { it.x = ox; it.z = oz; if (it.T.wall) hangOnWall(it); keepInRoom(it); }
+    }
+    place(it);
+  }
+
+  /* ---------------- Measurement lines (drawn on the paper) ---------------- */
+  const dimGroup = new THREE.Group(); dimGroup.visible = false; world.add(dimGroup);
+  const dimMat = new THREE.MeshBasicMaterial({ color: 0x33424f, toneMapped: false });
+  const GY = -0.185;
+  function dimX(x0, x1, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.02, 0.05), dimMat); m.position.set((x0 + x1) / 2, GY, z); dimGroup.add(m); }
+  function dimZ(z0, z1, x) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, z1 - z0), dimMat); m.position.set(x, GY, (z0 + z1) / 2); dimGroup.add(m); }
+  function tickX(x, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.5), dimMat); m.position.set(x, GY, z); dimGroup.add(m); }
+  function tickZ(x, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.05), dimMat); m.position.set(x, GY, z); dimGroup.add(m); }
+  const R1 = D + T + 0.9, R2 = D + T + 2.0, RE = -T - 0.9; // depth is marked on the left, as on the paper plan
+  dimX(0, W, R1); [0, DOOR_X0, DOOR_X1, W].forEach((x) => tickX(x, R1));
+  dimX(0, W, R2); [0, W].forEach((x) => tickX(x, R2));
+  dimZ(0, D, RE); [0, D].forEach((z) => tickZ(RE, z));
+  // ceiling height, pencilled on the back wall between the sink and the shower
+  const CX = 9.45;
+  const cl = new THREE.Mesh(new THREE.BoxGeometry(0.04, H, 0.02), dimMat); cl.position.set(CX, H / 2, 0.012); dimGroup.add(cl);
+  [0.02, H - 0.02].forEach((y) => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.02), dimMat); t.position.set(CX, y, 0.012); dimGroup.add(t); });
+
+  /* ---------------- Labels ---------------- */
+  const labelLayer = $('labels');
+  const labels = [];
+  function addLabel(text, cls, kind, pos, item) {
+    const el = document.createElement('div');
+    el.className = 'lbl ' + cls;
+    if (kind === 'fix') { const s = document.createElement('span'); s.textContent = text; el.appendChild(s); } else el.textContent = text;
+    labelLayer.appendChild(el);
+    const L = { el: el, kind: kind, pos: pos, item: item, shown: true };
+    labels.push(L);
+    return L;
+  }
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  addLabel('14 ft', 'dim paper', 'out', V(W / 2, GY, R2));
+  addLabel('3′9″', 'dim paper', 'out', V(DOOR_X0 / 2, GY, R1));
+  addLabel('4 ft doors', 'dim paper', 'out', V((DOOR_X0 + DOOR_X1) / 2, GY, R1));
+  addLabel('6′3″', 'dim paper', 'out', V((DOOR_X1 + W) / 2, GY, R1));
+  addLabel('9′1″', 'dim paper', 'out', V(RE, GY, D / 2));
+  addLabel('8′9″ ceiling', 'dim', 'in', V(CX, 5.4, 0.05));
+  addLabel('Below overhang: 6′9″', 'dim', 'in', V(BUMP_W + 0.5, 8.0, 0.5));
+  addLabel('Wall to ceiling', 'dim', 'in', V(PART_X1 - PART_T / 2, 6.2, D - PART_L));
+  addLabel('3 ft × 8″', 'dim', 'in', V(BUMP_W / 2, 4.6, BUMP_L));
+  DRAINS.forEach((p) => addLabel('Floor drain', 'dim', 'in', V(p[0], 0.35, p[1])));
+
+  /* ---------------- State ---------------- */
+  let mode = 'overview';      // overview | plan | walk
+  let panel = null;           // which option panel is open: 'item' | 'bank' | 'room' | 'saves' | null
+  let showLabels = true, showDims = false;
+  let userMoved = false, tween = null, walkMove = null;
+  let yaw = 0, pitch = 0;
+  const keys = {};
+  const wideQuery = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
+  function wide() { return !!(wideQuery && wideQuery.matches); }
+
+  /* ---------------- Pointer handling (registered before OrbitControls on purpose) ----------------
+     Tap an item to select it. Drag the selected item to move it. Any other drag turns the view. */
+  const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitV = new THREE.Vector3();
+  function aim(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+  }
+  function floorPoint() { // in plan coordinates
+    if (!raycaster.ray.intersectPlane(floorPlane, hitV)) return null;
+    return { x: hitV.x + W / 2, z: hitV.z + D / 2 };
+  }
+  function pickItem() {
+    const hits = raycaster.intersectObjects(items.map((it) => it.group), true);
+    for (let i = 0; i < hits.length; i++) {
+      let o = hits[i].object;
+      if (o.userData.noPick || !o.visible) continue;
+      while (o && !o.userData.item) o = o.parent;
+      if (o) return o.userData.item;
+    }
+    return null;
+  }
+  const pointers = new Set();
+  let down = null, drag = null, look = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    pointers.add(e.pointerId);
+    down = pointers.size === 1 ? { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, moved: false, hit: null } : null;
+    if (!down || tween) return;
+    canvas.classList.add('dragging');
+    if (mode === 'walk') {
+      look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      return;
+    }
+    aim(e);
+    down.hit = pickItem();
+    if (down.hit && down.hit === selected) {
+      const p = floorPoint();
+      if (p) {
+        drag = { id: e.pointerId, it: selected, ox: selected.x - p.x, oz: selected.z - p.z };
+        controls.enabled = false;
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    }
+  }, true);
+  canvas.addEventListener('pointermove', (e) => {
+    if (down && e.pointerId === down.id && !down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down.moved = true;
+    if (drag && e.pointerId === drag.id && down && down.moved) {
+      aim(e);
+      const p = floorPoint(), it = drag.it;
+      if (p) {
+        touch();
+        it.x = Math.round((p.x + drag.ox) * 12) / 12;
+        it.z = Math.round((p.z + drag.oz) * 12) / 12;
+        if (it.T.wall) hangOnWall(it);
+        keepInRoom(it); place(it); refreshStatus();
+      }
+    } else if (look && e.pointerId === look.id) {
+      const k = 0.0045 * (camera.fov / 70);
+      yaw += (e.clientX - look.x) * k;
+      pitch = clamp(pitch + (e.clientY - look.y) * k, -1.25, 1.25);
+      look.x = e.clientX; look.y = e.clientY;
+      camera.rotation.set(pitch, yaw, 0);
+    }
+  });
+  function pointerEnd(e) {
+    pointers.delete(e.pointerId);
+    const mine = down && e.pointerId === down.id;
+    const wasTap = mine && !down.moved && e.timeStamp - down.t < 700 && e.type === 'pointerup';
+    const hit = mine ? down.hit : null;
+    if (drag && e.pointerId === drag.id) { drag = null; controls.enabled = mode !== 'walk' && !tween; }
+    if (look && e.pointerId === look.id) look = null;
+    if (!pointers.size) canvas.classList.remove('dragging');
+    if (mine) down = null;
+    if (wasTap && !tween) tap(e, hit);
+  }
+  canvas.addEventListener('pointerup', pointerEnd);
+  canvas.addEventListener('pointercancel', pointerEnd);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  function tap(e, hit) {
+    aim(e);
+    if (mode === 'walk') {
+      const targets = [floor, fixed, wallN, wallS, wallE, wallW].concat(items.map((it) => it.group));
+      const first = raycaster.intersectObjects(targets, true).filter((h) => !h.object.userData.noPick)[0];
+      if (!first) return;
+      if (first.object.parent === leafL || first.object.parent === leafR) { toggleDoors(); return; }
+      // Tap the floor to stand there; tap anything else to walk up to it.
+      walkTo(first.point.x + W / 2, first.point.z + D / 2, first.object === floor ? 0 : 3.2);
+      return;
+    }
+    if (hit) { select(hit); return; }
+    if (wallS.visible && raycaster.intersectObjects([leafL, leafR], true).length) { toggleDoors(); return; }
+    select(null);
+  }
+  function toggleDoors() { doorTarget = doorTarget > 0.1 ? 0 : DOOR_OPEN; }
+
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = !RM; controls.dampingFactor = 0.09;
+  controls.rotateSpeed = 0.75; controls.zoomSpeed = 0.9;
+  controls.minDistance = 5; controls.maxDistance = 450;
+  controls.maxPolarAngle = Math.PI / 2 - 0.04;
+  controls.addEventListener('change', () => { invalidate(3); if (!tween) userMoved = true; }); // the person turned or zoomed the view
+
+  /* ---------------- Views ---------------- */
+  const UP = new THREE.Vector3(0, 1, 0);
+  // The picture is slid on screen (in view units, -1..1) so the room sits in the
+  // space the title and the dock leave free, while the camera still turns about
+  // the middle of the room.
+  let shiftX = 0, shiftY = 0;
+  function applyShift() {
+    const w = app.clientWidth, h = app.clientHeight;
+    if (!w || !h) return;
+    if (!shiftX && !shiftY) camera.clearViewOffset();
+    else camera.setViewOffset(w, h, -shiftX * w / 2, shiftY * h / 2, w, h);
+  }
+  // The parts of the screen the title, the dock and an open side panel leave free,
+  // in view units. On a wide screen the room can sit either below the title card
+  // or beside it; both are offered and the fit picks the roomier one.
+  function safeRects() {
+    const w = app.clientWidth || 1, h = app.clientHeight || 1, a = app.getBoundingClientRect();
+    const t = $('title').getBoundingClientRect();
+    const right = panel && wide() ? $('panel').getBoundingClientRect().left - a.left - 16 : w - 16;
+    const bottom = $('dock').getBoundingClientRect().top - a.top - 16;
+    const rect4 = (left, top) => ({ x0: left / w * 2 - 1, x1: right / w * 2 - 1, y0: 1 - bottom / h * 2, y1: 1 - top / h * 2 });
+    const below = rect4(16, t.bottom - a.top + 12);
+    return w < 700 ? [below] : [below, rect4(t.right - a.left + 12, 16)];
+  }
+  let lastSafe = { c: [0, 0], kind: 0 };
+  function poseFor(name) {
+    const aspect = (app.clientWidth || 1) / (app.clientHeight || 1);
+    if (name === 'walk') {
+      // Standing in the doorway, looking in.
+      const fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(rad(40)) / aspect)), 66, 92);
+      return { pos: V(5.75 - W / 2, EYE, D - 0.35 - D / 2), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, 0, 0, 'YXZ')), fov: fov, yaw: 0, pitch: -0.08, shift: [0, 0], safe: { c: [0, 0], kind: 0 } };
+    }
+    // The floor plan uses a long lens from high up, so it reads as a flat drawing.
+    const plan = name === 'plan', fov = plan ? 9 : 38;
+    const phi = plan ? 0.0004 : rad(46), th = plan ? 0 : rad(-20);
+    const dir = V(Math.sin(phi) * Math.sin(th), Math.cos(phi), Math.sin(phi) * Math.cos(th));
+    const mx = W / 2 + T + (plan ? 1.7 : 0.3), z0 = -D / 2 - T - 0.3, z1 = D / 2 + T + (plan ? 2.7 : 0.3);
+    const corners = [];
+    [-mx, mx].forEach((x) => [0, H].forEach((y) => [z0, z1].forEach((z) => corners.push(V(x, y, z)))));
+    const probe = new THREE.PerspectiveCamera(fov, aspect, 0.2, 2000), tmp = V(0, 0, 0);
+    const target = V(0, plan ? 3.4 : 2.6, 0);
+    let best = null;
+    safeRects().forEach((sr, kind) => {
+      const sw = Math.max(0.3, sr.x1 - sr.x0), sh = Math.max(0.3, sr.y1 - sr.y0), pos = V(0, 0, 0);
+      let dist = plan ? 120 : 30, cx = 0, cy = 0;
+      for (let i = 0; i < 16; i++) {
+        pos.copy(dir).multiplyScalar(dist).add(target);
+        probe.position.copy(pos); probe.lookAt(target); probe.updateMatrixWorld();
+        let ax = Infinity, bx = -Infinity, ay = Infinity, by = -Infinity;
+        corners.forEach((c) => { tmp.copy(c).project(probe); ax = Math.min(ax, tmp.x); bx = Math.max(bx, tmp.x); ay = Math.min(ay, tmp.y); by = Math.max(by, tmp.y); });
+        cx = (ax + bx) / 2; cy = (ay + by) / 2;
+        if (i < 15) dist *= 0.5 + 0.5 * Math.max((bx - ax) / sw, (by - ay) / sh);
+      }
+      const c = [(sr.x0 + sr.x1) / 2, (sr.y0 + sr.y1) / 2];
+      if (!best || dist < best.dist) best = { dist: dist, pos: pos, shift: [c[0] - cx, c[1] - cy], safe: { c: c, kind: kind } };
+    });
+    const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(best.pos, target, UP));
+    return { pos: best.pos, quat: quat, fov: fov, target: target, shift: best.shift, safe: best.safe };
+  }
+  function stepTween(now) {
+    if (!tween) return;
+    const k = tween.dur ? Math.min(1, (now - tween.t0) / tween.dur) : 1;
+    const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    camera.position.lerpVectors(tween.p0, tween.p.pos, e);
+    camera.quaternion.slerpQuaternions(tween.q0, tween.p.quat, e);
+    camera.fov = tween.f0 + (tween.p.fov - tween.f0) * e;
+    shiftX = tween.s0[0] + (tween.p.shift[0] - tween.s0[0]) * e;
+    shiftY = tween.s0[1] + (tween.p.shift[1] - tween.s0[1]) * e;
+    applyShift(); camera.updateProjectionMatrix();
+    if (k >= 1) { const done = tween.done; tween = null; done(); }
+  }
+  function startTween(p, dur, done) {
+    controls.enabled = false;
+    tween = { p0: camera.position.clone(), q0: camera.quaternion.clone(), f0: camera.fov, s0: [shiftX, shiftY], p: p,
+      t0: performance.now(), dur: RM ? 0 : dur, done: done };
+    if (!tween.dur) stepTween(performance.now());
+  }
+  function setView(name, instant, pose) {
+    mode = name; walkMove = null; drag = null; look = null;
+    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+    refreshHint();
+    const p = pose || poseFor(name);
+    lastSafe = p.safe;
+    startTween(p, instant ? 0 : pose ? 450 : 1100, function () {
+      if (name === 'walk') {
+        yaw = p.yaw; pitch = p.pitch;
+        camera.rotation.order = 'YXZ'; camera.rotation.set(pitch, yaw, 0);
+      } else {
+        camera.rotation.order = 'XYZ';
+        controls.target.copy(p.target); controls.enabled = true; controls.update();
+      }
+      userMoved = false;
+    });
+  }
+  // A panel opened or closed. Re-fit the view if the person has not turned it;
+  // otherwise leave their view alone and only slide it clear of the panel.
+  function reframe() {
+    if (mode === 'walk') return;
+    if (!userMoved || tween) {
+      const fit = poseFor(mode); // skip the move when the room already sits where it should
+      const same = !tween && fit.pos.distanceTo(camera.position) < 0.05 && Math.abs(fit.shift[0] - shiftX) + Math.abs(fit.shift[1] - shiftY) < 0.006;
+      if (same) lastSafe = fit.safe; else setView(mode, false, fit);
+      return;
+    }
+    const all = safeRects(), sr = all[Math.min(lastSafe.kind, all.length - 1)], c = [(sr.x0 + sr.x1) / 2, (sr.y0 + sr.y1) / 2];
+    const p = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov,
+      shift: [shiftX + c[0] - lastSafe.c[0], shiftY + c[1] - lastSafe.c[1]] };
+    lastSafe = { c: c, kind: lastSafe.kind };
+    startTween(p, 450, function () { controls.enabled = true; });
+  }
+  function blocked(x, z) { // somewhere a person could not stand
+    for (let i = 0; i < items.length; i++) if (items[i].y0 < 6 && inPoly(x, z, offsetPoly(worldPoly(items[i]), 1.1))) return true;
+    return inPoly(x, z, offsetPoly(OBSTACLES[0].poly, 0.7)) || inPoly(x, z, offsetPoly(OBSTACLES[1].poly, 0.7));
+  }
+  function walkTo(x, z, standOff) {
+    // Stop short of whatever was tapped, and never end up standing inside something.
+    const cx = camera.position.x + W / 2, cz = camera.position.z + D / 2;
+    let dx = cx - x, dz = cz - z; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+    const back = Math.min(standOff || 0, Math.max(0, len - 0.2));
+    x += dx * back; z += dz * back;
+    x = clamp(x, 0.9, W - 0.9); z = clamp(z, 0.9, D - 0.9);
+    for (let i = 0; i < 40 && blocked(x, z); i++) { x += dx * 0.25; z += dz * 0.25; }
+    x = clamp(x, 0.9, W - 0.9); z = clamp(z, 0.9, D - 0.9);
+    const to = V(x - W / 2, EYE, z - D / 2), dist = to.distanceTo(camera.position);
+    marker.position.set(x, 0.02, z); marker.visible = true; marker.material.opacity = 0.9;
+    walkMove = { from: camera.position.clone(), to: to, t0: performance.now(), dur: RM ? 0 : clamp(250 + dist * 110, 300, 1300) };
+  }
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 40), new THREE.MeshBasicMaterial({ color: 0x3fa0cc, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
+  marker.rotation.x = -Math.PI / 2; marker.visible = false; world.add(marker);
+
+  /* ---------------- Small DOM and colour helpers ---------------- */
+  function h(tag, props, kids) {
+    const e = document.createElement(tag);
+    if (props) Object.keys(props).forEach((k) => {
+      if (k === 'class') e.className = props[k];
+      else if (k === 'text') e.textContent = props[k];
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), props[k]);
+      else e.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach((c) => { if (c) e.appendChild(c); });
+    return e;
+  }
+  function hsvToRgb(hh, s, v) {
+    const f = (n) => { const k = (n + hh / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+    return [f(5), f(3), f(1)];
+  }
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), dl = mx - mn;
+    let hh = 0;
+    if (dl) hh = mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4;
+    return [(hh * 60 + 360) % 360, mx ? dl / mx : 0, mx];
+  }
+  function toHex(rgb) { return '#' + rgb.map((n) => n.toString(16).padStart(2, '0')).join(''); }
+  function parseHex(str, allowShort) {
+    str = String(str).trim().replace(/^#/, '');
+    if (allowShort && /^[0-9a-f]{3}$/i.test(str)) str = str.replace(/./g, '$&$&');
+    if (!/^[0-9a-f]{6}$/i.test(str)) return null;
+    const n = parseInt(str, 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  const cleanHex = (str, fallback) => { const rgb = parseHex(str || '', true); return rgb ? toHex(rgb) : fallback; };
+
+  /* ---------------- Colour picker: a saturation/brightness square, a hue slider, and typed HEX or H, S, V ---------------- */
+  function makePicker(id, startHex, onChange) {
+    let col = { h: 0, s: 0, v: 1 }; // hue is kept apart from the colour, so it survives a trip through white, grey or black
+    const thumb = h('div', { class: 'svThumb' });
+    const sv = h('div', { class: 'sv', tabindex: '0', role: 'slider', 'aria-label': 'Saturation and brightness' }, [thumb]);
+    const hue = h('input', { id: id + '-hue', class: 'hue', type: 'range', min: '0', max: '360', step: '1' });
+    const hexIn = h('input', { id: id + '-hex', type: 'text', maxlength: '7', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'characters' });
+    const numIn = (key, max) => h('input', { id: id + '-' + key, type: 'number', min: '0', max: String(max), step: '1', inputmode: 'numeric' });
+    const nH = numIn('h', 360), nS = numIn('s', 100), nV = numIn('v', 100);
+    const el = h('div', { class: 'picker' }, [sv, h('div', { class: 'pfields' }, [
+      h('label', { text: 'HUE' }, [hue]), h('label', { text: 'HEX' }, [hexIn]),
+      h('div', { class: 'hsv' }, [h('label', { text: 'H' }, [nH]), h('label', { text: 'S %' }, [nS]), h('label', { text: 'V %' }, [nV])])
+    ])]);
+    const hexNow = () => toHex(hsvToRgb(col.h, col.s, col.v));
+    function paint(from, quiet) {
+      const hex = hexNow();
+      sv.style.backgroundColor = 'hsl(' + Math.round(col.h) + ', 100%, 50%)';
+      thumb.style.left = col.s * 100 + '%'; thumb.style.top = (1 - col.v) * 100 + '%'; thumb.style.backgroundColor = hex;
+      sv.setAttribute('aria-valuetext', 'Saturation ' + Math.round(col.s * 100) + ' percent, brightness ' + Math.round(col.v * 100) + ' percent');
+      if (from !== 'hue') hue.value = Math.round(col.h);
+      if (from !== 'hex') { hexIn.value = hex.toUpperCase(); hexIn.classList.remove('bad'); }
+      if (from !== 'h') nH.value = Math.round(col.h);
+      if (from !== 's') nS.value = Math.round(col.s * 100);
+      if (from !== 'v') nV.value = Math.round(col.v * 100);
+      if (!quiet) onChange(hex);
+    }
+    function setHsv(hh, s, v, from) { col = { h: clamp(hh, 0, 360), s: clamp(s, 0, 1), v: clamp(v, 0, 1) }; paint(from); }
+    function setHex(str, from, quiet) {
+      const rgb = parseHex(str, true);
+      if (!rgb) return false;
+      const c = rgbToHsv(rgb[0], rgb[1], rgb[2]);
+      col = { h: c[1] && c[2] ? c[0] : col.h, s: c[1], v: c[2] };
+      paint(from, quiet);
+      return true;
+    }
+    function svAt(e) { const r = sv.getBoundingClientRect(); setHsv(col.h, (e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, 'sv'); }
+    let dragging = false;
+    sv.addEventListener('pointerdown', (e) => { dragging = true; try { sv.setPointerCapture(e.pointerId); } catch (err) {} svAt(e); });
+    sv.addEventListener('pointermove', (e) => { if (dragging) svAt(e); });
+    sv.addEventListener('pointerup', () => { dragging = false; });
+    sv.addEventListener('pointercancel', () => { dragging = false; });
+    sv.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 0.1 : 0.02;
+      const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+      if (!d) return;
+      e.preventDefault(); setHsv(col.h, col.s + d[0], col.v + d[1], 'sv');
+    });
+    hue.addEventListener('input', () => setHsv(+hue.value, col.s, col.v, 'hue'));
+    [[nH, 'h', 360], [nS, 's', 100], [nV, 'v', 100]].forEach((t) => {
+      t[0].addEventListener('input', () => {
+        const n = parseFloat(t[0].value);
+        if (!isFinite(n)) return;
+        const val = clamp(n, 0, t[2]);
+        setHsv(t[1] === 'h' ? val : col.h, t[1] === 's' ? val / 100 : col.s, t[1] === 'v' ? val / 100 : col.v, t[1]);
+      });
+      t[0].addEventListener('change', () => paint(null, true));
+    });
+    hexIn.addEventListener('input', () => { if (parseHex(hexIn.value, false)) setHex(hexIn.value, 'hex'); });
+    hexIn.addEventListener('change', () => { if (!setHex(hexIn.value)) hexIn.classList.add('bad'); });
+    hexIn.addEventListener('blur', () => { if (!parseHex(hexIn.value, true)) paint(null, true); });
+    setHex(startHex, null, true);
+    return { el: el, set: (hex) => { if (String(hex).toLowerCase() !== hexNow()) setHex(hex, null, true); } };
+  }
+
+  /* ---------------- Controls used inside the option panel ---------------- */
+  function section(title, kids, value) {
+    const head = h('h3', { text: title }, value ? [value] : []);
+    return h('div', { class: 'sec' }, [head].concat(kids));
+  }
+  function button(id, text, onClick, cls) { return h('button', { type: 'button', class: 'btn small' + (cls ? ' ' + cls : ''), id: id, text: text, onclick: onClick }); }
+  // A row of either/or buttons.
+  function choice(id, options, value, onPick, grid) {
+    return h('div', { class: 'seg' + (grid ? ' grid' : ''), role: 'group' }, options.map((o) =>
+      h('button', { type: 'button', class: 'segb', id: id + '-' + o.v, 'aria-pressed': String(o.v === value), text: o.label, onclick: () => { if (o.v !== value) onPick(o.v); } })));
+  }
+  function slider(id, label, lim, value, onInput, onDone) {
+    const out = h('output', { for: id, text: value + ' in' });
+    const input = h('input', { id: id, type: 'range', min: String(lim[0]), max: String(lim[1]), step: '1', value: String(value) });
+    input.addEventListener('input', () => { out.textContent = input.value + ' in'; onInput(+input.value); });
+    if (onDone) input.addEventListener('change', onDone);
+    return h('div', { class: 'srow' }, [h('label', { for: id, text: label }), input, out]);
+  }
+  // A row of swatches. `current()` returns the chosen entry (or null). With `custom`,
+  // a last rainbow swatch opens the picker for any colour.
+  function swatches(id, list, current, onPick, custom, cls) {
+    const row = h('div', { class: 'swatches' }), wrap = h('div', { class: 'swgroup' }, [row]);
+    let pk = null, open = false, more = null, holder = null;
+    const buttons = list.map((o, i) => {
+      const b = h('button', { type: 'button', class: 'sw' + (cls ? ' ' + cls : ''), id: id + '-' + i, title: o.name, 'aria-label': o.name, 'aria-pressed': 'false' });
+      if (o.css) b.style.backgroundImage = o.css;
+      if (o.hex) b.style.backgroundColor = o.hex;
+      b.addEventListener('click', () => { onPick(o); sync(); });
+      row.appendChild(b);
+      return b;
+    });
+    function sync(fromPicker) {
+      const cur = current();
+      list.forEach((o, i) => buttons[i].setAttribute('aria-pressed', String(o === cur)));
+      if (more) more.setAttribute('aria-pressed', String(!cur));
+      if (pk && !fromPicker) pk.set(custom.hex());
+    }
+    if (custom) {
+      more = h('button', { type: 'button', class: 'sw custom', id: id + '-any', title: 'Any color', 'aria-label': 'Pick any color', 'aria-expanded': 'false', 'aria-pressed': 'false' });
+      holder = h('div', { hidden: '' });
+      row.appendChild(more); wrap.appendChild(holder);
+      more.addEventListener('click', () => {
+        open = !open;
+        if (open && !pk) { pk = makePicker(id + '-pk', custom.hex(), (hex) => { custom.set(hex); sync(true); }); holder.appendChild(pk.el); }
+        if (open) pk.set(custom.hex());
+        holder.hidden = !open; more.setAttribute('aria-expanded', String(open));
+      });
+      if (custom.open) more.click();
+    }
+    sync();
+    return wrap;
+  }
+
+  /* ---------------- The option panel: an item, the item library, or the room colours ---------------- */
+  function openPanel(kind) {
+    panel = kind;
+    renderPanel(); refreshHint(); reframe();
+  }
+  function select(it) {
+    if (selected === it) return;
+    selected = it;
+    items.forEach((o) => { o.halo.visible = o.edges.visible = o === it; o.label.el.classList.toggle('sel', o === it); });
+    if (it) openPanel('item'); else if (panel === 'item') openPanel(null);
+  }
+  function renderPanel() {
+    const body = $('pBody');
+    if (panel === 'item' && !selected) panel = null;
+    const key = panel + (selected ? ':' + selected.id : ''), keepScroll = body.dataset.key === key ? body.scrollTop : 0;
+    const focusId = body.contains(document.activeElement) ? document.activeElement.id : '';
+    body.dataset.key = key; body.textContent = '';
+    $('panel').hidden = !panel; app.classList.toggle('busy', !!panel);
+    $('bAdd').setAttribute('aria-pressed', String(panel === 'bank'));
+    $('bRoom').setAttribute('aria-pressed', String(panel === 'room'));
+    $('bSaves').setAttribute('aria-pressed', String(panel === 'saves'));
+    if (panel === 'bank') { $('pTitle').textContent = 'Add an item'; bankPanel(body); }
+    else if (panel === 'saves') { $('pTitle').textContent = 'Saved versions'; savesPanel(body); }
+    else if (panel === 'room') { $('pTitle').textContent = 'Room colors'; roomPanel(body); }
+    else if (panel === 'item') { $('pTitle').textContent = selected.name; itemPanel(body, selected); }
+    body.scrollTop = keepScroll;
+    if (focusId && $(focusId)) $(focusId).focus({ preventScroll: true });
+  }
+  function refreshStatus() { // the line at the top of an item's panel: its size, or what it is bumping into
+    const info = $('selInfo'), it = selected;
+    if (!info || !it) return;
+    const c = clashes(it);
+    haloMat.color.copy(c.length ? COL_WARN : COL_OK); edgeMat.color.copy(c.length ? COL_WARN : COL_OK);
+    info.classList.toggle('warn', !!c.length);
+    if (c.length) info.textContent = it.name + ' overlaps ' + (c.length > 1 ? c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1] : c[0]) + '.';
+    else {
+      const tall = it.type === 'wd' ? Math.round(it.y1 * 12) : it.size && it.size.h; // for the washer/dryer, the whole stack
+      info.textContent = Math.round(it.w * 12) + ' × ' + Math.round(it.d * 12) + ' in' + (tall ? ', ' + tall + ' in tall' : '') + '. Drag it in the room to move it.';
+    }
+  }
+  // Change a structural option (one that reshapes the item), then redraw the panel.
+  function setOpt(it, key, value) { touch(); it.opt[key] = value; rebuild(it); keepInRoom(it); place(it); renderPanel(); }
+  // Change a finish. Only the item's materials change, so a colour picker can stay open while it is dragged.
+  function setFinish(it, key, value) { touch(); it.opt[key] = value; it.T.style(it); }
+
+  const SIZE_LABELS = [['w', 'Width'], ['d', 'Depth'], ['h', 'Height']];
+  function itemPanel(body, it) {
+    const T = it.T;
+    body.appendChild(h('p', { id: 'selInfo', role: 'status' }));
+    const acts = [];
+    if (!T.wall) acts.push(button('aTurn', 'Turn 90°', () => { touch(); it.q = (it.q + 1) % 4; keepInRoom(it); place(it); refreshStatus(); }));
+    acts.push(button('aCopy', 'Duplicate', () => duplicate(it)));
+    acts.push(button('aRemove', 'Remove', () => { touch(); destroyItem(it); rename(); openPanel(null); }));
+    body.appendChild(h('div', { class: 'row' }, acts));
+
+    const rows = [];
+    if (it.size) SIZE_LABELS.forEach((k) => {
+      if (k[0] in it.size) rows.push(slider('sz-' + k[0], k[1], T.limits[k[0]], it.size[k[0]], (v) => resize(it, k[0], v), k[0] === 'h' ? renderPanel : null));
+    });
+    if (T.lift) rows.push(slider('sz-lift', 'Off floor', T.lift, it.opt.lift, (v) => { touch(); it.opt.lift = v; rebuild(it); refreshStatus(); }));
+    if (rows.length) body.appendChild(section(it.type === 'wd' ? 'Size of each machine' : 'Size', rows));
+
+    const cabColor = () => section('Cabinet color', [swatches('cab', CABS, () => CABS.filter((c) => c.hex === it.opt.cab.hex && c.wood === it.opt.cab.wood)[0] || null,
+      (c) => setFinish(it, 'cab', { hex: c.hex, wood: c.wood }), { hex: () => it.opt.cab.hex, set: (hex) => setFinish(it, 'cab', { hex: hex, wood: false }) })]);
+    const counter = () => section('Countertop', [swatches('top', TOPS, () => TOPS.filter((t) => t.id === it.opt.top)[0] || null,
+      (t) => setFinish(it, 'top', t.id), { hex: () => it.opt.topHex, set: (hex) => { it.opt.topHex = hex; setFinish(it, 'top', 'custom'); } })]);
+    const tallCab = it.type === 'cabinet' && it.size.h > 59; // a tall cabinet has a lower and an upper part
+    const FRONTS = [{ v: 'doors', label: 'Doors only' }, { v: 'drawers', label: 'Drawers only' },
+      { v: 'both', label: tallCab ? 'Drawers below doors' : 'Drawers above doors' }, { v: 'beside', label: 'Drawers beside doors' }];
+    const fronts = (opts, grid) => {
+      body.appendChild(section('Cabinet fronts', [choice('fr', opts, it.opt.fronts, (v) => setOpt(it, 'fronts', v), grid)]));
+      if (it.opt.fronts === 'beside') body.appendChild(section('Drawer position', [choice('ds',
+        [{ v: 'left', label: 'Left' }, { v: 'center', label: 'Middle' }, { v: 'right', label: 'Right' }], it.opt.drawerSide, (v) => setOpt(it, 'drawerSide', v))]));
+      if (it.opt.fronts === 'open') return;
+      const kids = [choice('pl', PULLS, it.opt.pull, (v) => setOpt(it, 'pull', v))];
+      if (it.opt.pull !== 'none') kids.push(swatches('mt', METALS, () => METALS.filter((m) => m.id === it.opt.metal)[0] || null, (m) => setFinish(it, 'metal', m.id)));
+      body.appendChild(section('Hardware', kids));
+    };
+
+    if (it.type === 'vanity') {
+      body.appendChild(section('Basins', [choice('bn', [{ v: 1, label: 'Single sink' }, { v: 2, label: 'Double sink' }], it.opt.basins, (v) => setOpt(it, 'basins', v))]));
+      fronts(FRONTS, true); body.appendChild(cabColor()); body.appendChild(counter());
+    } else if (it.type === 'cabinet') {
+      fronts(FRONTS, true); body.appendChild(cabColor());
+      if (counterHeight(it)) body.appendChild(counter());
+      else body.appendChild(h('p', { class: 'note', text: 'Set the height between 29 and 41 in to give it a countertop.' }));
+    } else if (it.type === 'wallcab') {
+      fronts([{ v: 'doors', label: 'Doors' }, { v: 'open', label: 'Open shelves' }]); body.appendChild(cabColor());
+    } else if (it.type === 'shelf') {
+      body.appendChild(section('Shelves', [choice('ct', [1, 2, 3, 4].map((n) => ({ v: n, label: String(n) })), it.opt.count, (v) => setOpt(it, 'count', v))]));
+      body.appendChild(cabColor());
+    } else if (it.type === 'shower') {
+      body.appendChild(section('Shower type', [choice('kd', SHOWERS, it.opt.kind, (v) => setOpt(it, 'kind', v), true)]));
+      body.appendChild(section('Wall finish', [choice('tl', TILES.map((t) => ({ v: t.id, label: t.name })), it.opt.tile, (v) => { setFinish(it, 'tile', v); renderPanel(); }, true)]));
+      body.appendChild(section('Wall color', [swatches('tc', TILE_COLORS, () => TILE_COLORS.filter((c) => c.hex === it.opt.tileHex)[0] || null,
+        (c) => setFinish(it, 'tileHex', c.hex), { hex: () => it.opt.tileHex, set: (hex) => setFinish(it, 'tileHex', hex) })]));
+    } else if (it.type === 'wd') {
+      body.appendChild(section('Arrangement', [choice('st', [{ v: true, label: 'Stacked' }, { v: false, label: 'Side by side' }], it.opt.stack, (v) => setOpt(it, 'stack', v))]));
+      body.appendChild(section('Color', [swatches('wc', WD_COLORS, () => WD_COLORS.filter((c) => c.hex === it.opt.color)[0] || null,
+        (c) => setFinish(it, 'color', c.hex), { hex: () => it.opt.color, set: (hex) => setFinish(it, 'color', hex) })]));
+    } else if (it.type === 'toilet') {
+      body.appendChild(section('Storage', [button('aAbove', 'Add a cabinet above it', () => cabinetAbove(it))]));
+    }
+    refreshStatus();
+  }
+  function roomPanel(body) {
+    const floorName = h('span', {}), wallName = h('span', {});
+    const names = () => {
+      floorName.textContent = FLOORS.filter((f) => f.id === floorId)[0].name;
+      const w = WALLS.filter((o) => o.hex === wallHex)[0]; wallName.textContent = w ? w.name : wallHex.toUpperCase();
+    };
+    body.appendChild(h('div', { class: 'sec first' }, [h('h3', { text: 'Floor, vinyl plank' }, [floorName]),
+      swatches('fl', FLOORS, () => FLOORS.filter((f) => f.id === floorId)[0], (f) => { touch(); setFloor(f.id); names(); }, null, 'plank')]));
+    body.appendChild(section('Walls', [swatches('wl', WALLS, () => WALLS.filter((o) => o.hex === wallHex)[0] || null, (o) => { touch(); setWall(o.hex); names(); },
+      { hex: () => wallHex, set: (hex) => { touch(); setWall(hex); names(); }, open: true })], wallName));
+    names();
+  }
+  let thumbs = {};
+  function bankPanel(body) {
+    body.appendChild(h('p', { class: 'note', text: 'Pick something to add. It lands in a clear spot, selected and ready to drag.' }));
+    body.appendChild(h('div', { class: 'bank' }, BANK.map((type) => h('button', { type: 'button', class: 'card', id: 'add-' + type, onclick: () => addFromBank(type) },
+      [h('img', { src: thumbs[type] || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', alt: '', width: '56', height: '56' }),
+        h('strong', { text: TYPES[type].label }), h('span', { text: TYPES[type].blurb })]))));
+    body.appendChild(h('div', { class: 'row' }, [button('aReset', 'Start over with the original plan', startOver)]));
+  }
+  function addFromBank(type) {
+    touch();
+    const it = createItem({ type: type, x: W / 2, z: TYPES[type].wall ? 0.1 : D / 2 + 0.6 }); // wall items start on the back wall
+    if (!it) return;
+    if (type === 'wallcab') { const t = items.filter((o) => o.type === 'toilet')[0]; if (t) overToilet(it, t); }
+    settle(it); rename(); select(it);
+  }
+  function overToilet(cab, toilet) { // centre a wall cabinet on the wall behind a toilet
+    const a = toilet.q * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)), back = toilet.d / 2 - cab.d / 2;
+    cab.x = toilet.x - s * back; cab.z = toilet.z - c * back;
+  }
+  function cabinetAbove(toilet) {
+    touch();
+    const it = createItem({ type: 'wallcab', x: toilet.x, z: toilet.z });
+    overToilet(it, toilet); hangOnWall(it); keepInRoom(it); place(it);
+    rename(); select(it);
+  }
+  function duplicate(src) {
+    touch();
+    const it = createItem({ type: src.type, x: src.x + 1, z: src.z + 1, q: src.q, size: src.size, opt: src.opt });
+    settle(it); rename(); select(it);
+  }
+  function startOver() { touch(); applyState({ items: ORIGINAL, floor: FLOOR_DEFAULT, wall: WALLS[0].hex }); saves.current = null; writeSaves(); }
+
+  let floorId = FLOOR_DEFAULT, wallHex = WALLS[0].hex;
+  function setFloor(id) {
+    const f = FLOORS.filter((o) => o.id === id)[0] || FLOORS.filter((o) => o.id === FLOOR_DEFAULT)[0];
+    floorId = f.id; M.floor.color.set(f.hex);
+  }
+  function setWall(hex) { wallHex = cleanHex(hex, WALLS[0].hex); M.wall.color.set(wallHex); }
+
+  /* ---------------- The dock ---------------- */
+  function refreshHint() {
+    const text = mode === 'walk' ? 'Drag to look around. Tap a spot to walk to it, or tap the doors to swing them.'
+      : selected ? 'Drag the selected item to move it. Drag anywhere else to turn the view.'
+      : 'Tap anything in the room to move, resize or restyle it. Drag to turn the view.';
+    $('hint').textContent = text;
+    $('hint').hidden = !!panel && !wide();
+  }
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+  $('tLabels').addEventListener('click', () => { showLabels = !showLabels; $('tLabels').setAttribute('aria-pressed', String(showLabels)); });
+  $('tDims').addEventListener('click', () => { showDims = !showDims; dimGroup.visible = showDims; $('tDims').setAttribute('aria-pressed', String(showDims)); });
+  $('bAdd').addEventListener('click', () => { const next = panel === 'bank' ? null : 'bank'; select(null); openPanel(next); });
+  $('bRoom').addEventListener('click', () => { const next = panel === 'room' ? null : 'room'; select(null); openPanel(next); });
+  $('bSaves').addEventListener('click', () => { const next = panel === 'saves' ? null : 'saves'; select(null); openPanel(next); });
+  $('bUndo').addEventListener('click', undo);
+  $('pClose').addEventListener('click', () => { if (panel === 'item') select(null); else openPanel(null); });
+
+  /* ---------------- Undo, and remembering this viewer's changes ----------------
+     The plan is kept in this browser only, so it is still there on the next
+     visit. Nothing is shared with other people who open the page. */
+  const STORE = 'bathroom-renovation-3d';
+  const undoStack = [];
+  let lastState = '', pending = false, settleTimer = 0, loading = true;
+  function stateNow() {
+    return JSON.stringify({ v: 4, items: items.map((it) => ({ id: it.id, type: it.type, x: it.x, z: it.z, q: it.q, size: it.size, opt: it.opt })), floor: floorId, wall: wallHex });
+  }
+  function store() { try { localStorage.setItem(STORE, lastState); } catch (e) { /* storage can be unavailable; the page works without it */ } }
+  // Call when something is about to change or has just changed. A burst of
+  // changes (a drag, a slider, a colour being picked) becomes one undo step.
+  function touch() {
+    if (loading) return;
+    if (!pending) { undoStack.push(lastState); if (undoStack.length > 60) undoStack.shift(); pending = true; $('bUndo').disabled = false; }
+    clearTimeout(settleTimer); settleTimer = setTimeout(commit, 600);
+  }
+  function commit() { clearTimeout(settleTimer); if (!pending) return; pending = false; lastState = stateNow(); store(); }
+  function undo() {
+    commit(); invalidate(6);
+    const s = undoStack.pop();
+    $('bUndo').disabled = !undoStack.length;
+    if (s == null) return;
+    loading = true; applyState(JSON.parse(s)); loading = false;
+    lastState = s; store();
+  }
+  function applyState(d) {
+    const keep = selected ? selected.id : null;
+    selected = null;
+    while (items.length) destroyItem(items[0]);
+    (d && Array.isArray(d.items) ? d.items : ORIGINAL).forEach((o) => { if (o) createItem(o); });
+    rename();
+    setFloor(d && d.floor); setWall(d && d.wall);
+    const again = items.filter((it) => it.id === keep)[0] || null;
+    if (again) { selected = again; again.halo.visible = again.edges.visible = true; again.label.el.classList.add('sel'); }
+    else if (panel === 'item') panel = null;
+    renderPanel(); refreshHint();
+  }
+  function restore() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { d = null; }
+    if (d && !d.items && Array.isArray(d.fix)) { // a plan saved by the earlier version of this page
+      const kinds = { wd: 'wd', cabinet: 'cabinet', sink1: 'vanity', sink2: 'vanity', shower: 'shower', toilet: 'toilet' };
+      const wallOld = d.wall && num(d.wall.h) ? toHex(hsvToRgb(d.wall.h, d.wall.s, d.wall.v)) : null;
+      d = { items: d.fix.filter((o) => o && o.on !== false && kinds[o.id]).map((o) => ({ id: o.id, type: kinds[o.id], x: o.x, z: o.z, q: o.q, size: o.size })), floor: d.floor, wall: wallOld };
+    }
+    // A plan saved before the cabinet over the toilet joined the starting plan gets one as well.
+    let added = false;
+    if (d && Array.isArray(d.items) && !(d.v >= 4)) {
+      const t = d.items.filter((o) => o && o.type === 'toilet' && num(o.x) && num(o.z))[0];
+      if (t && !d.items.some((o) => o && o.type === 'wallcab')) {
+        const a = (num(t.q) ? t.q : 0) * Math.PI / 2, x = t.x - Math.sin(a) * 10 * IN, z = t.z - Math.cos(a) * 10 * IN;
+        if (Math.min(x, z, W - x, D - z) < 1) { d.items.push({ id: 'toiletcab', type: 'wallcab', x: x, z: z }); added = true; } // only if the toilet backs onto a wall
+      }
+    }
+    applyState(d);
+    loading = false; lastState = stateNow();
+    if (added) store();
+  }
+  window.addEventListener('pagehide', commit);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) commit(); else invalidate(6); }); // coming back to the page redraws it
+  window.addEventListener('pageshow', () => invalidate(6));
+
+  /* ---------------- Saved versions ----------------
+     Named copies of the plan, kept in this browser beside the working plan. A plan can
+     also be written out as a code, to keep somewhere safe or to open on another device.
+     Where the page is an ordinary website, the same code can ride in a link. */
+  const SAVES = 'bathroom-renovation-3d-versions', MAX_SAVES = 24, CODE = 'BATH1.';
+  let saves = { list: [], current: null }, savesMsg = null, canStore = true;
+  const say = (text, bad) => { savesMsg = { text: text, bad: !!bad }; };
+  const cleanName = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, 40);
+  function readSaves() {
+    try {
+      localStorage.setItem(SAVES + '-test', '1'); localStorage.removeItem(SAVES + '-test');
+      const d = JSON.parse(localStorage.getItem(SAVES) || 'null');
+      if (d && Array.isArray(d.list)) saves = {
+        list: d.list.filter((v) => v && typeof v.id === 'string' && typeof v.plan === 'string' && typeof v.name === 'string').slice(0, MAX_SAVES)
+          .map((v) => ({ id: v.id, name: cleanName(v.name) || 'Version', saved: num(v.saved) ? v.saved : 0, plan: v.plan, thumb: typeof v.thumb === 'string' && v.thumb.indexOf('data:image/') === 0 ? v.thumb : '' })),
+        current: typeof d.current === 'string' ? d.current : null
+      };
+    } catch (e) { canStore = false; }
+  }
+  function writeSaves() {
+    const put = () => localStorage.setItem(SAVES, JSON.stringify({ v: 1, list: saves.list, current: saves.current }));
+    try { put(); return true; } catch (e) {
+      try { saves.list.forEach((v) => { v.thumb = ''; }); put(); return true; } catch (e2) { return false; } // out of room: drop the pictures and try once more
+    }
+  }
+  const versionById = (id) => saves.list.filter((v) => v.id === id)[0] || null;
+  function matching() { const now = stateNow(); return saves.list.filter((v) => v.plan === now)[0] || null; } // the version this plan is identical to, if any
+  function nextName() { for (let n = 1; ; n++) if (!saves.list.some((v) => v.name === 'Version ' + n)) return 'Version ' + n; }
+
+  // A small picture of the plan as it stands, for the list of versions.
+  function snapshot() {
+    let url = '';
+    const walls = [wallN, wallS, wallE, wallW], shown = walls.map((w) => w.visible), dims = dimGroup.visible, mark = marker.visible;
+    try {
+      const cam = new THREE.PerspectiveCamera(38, 4 / 3, 1, 2000), target = V(0, 2.6, 0), phi = rad(46), th = rad(-20);
+      cam.position.set(Math.sin(phi) * Math.sin(th), Math.cos(phi), Math.sin(phi) * Math.cos(th)).multiplyScalar(28).add(target);
+      cam.lookAt(target); cam.updateMatrixWorld();
+      wallN.visible = wallE.visible = true; wallS.visible = wallW.visible = false;
+      dimGroup.visible = false; marker.visible = false;
+      items.forEach((it) => { it.halo.visible = it.edges.visible = false; });
+      renderer.setPixelRatio(1); renderer.setSize(240, 180, false);
+      renderer.render(scene, cam);
+      url = canvas.toDataURL('image/jpeg', 0.72);
+    } catch (e) { url = ''; }
+    walls.forEach((w, i) => { w.visible = shown[i]; });
+    dimGroup.visible = dims; marker.visible = mark;
+    items.forEach((it) => { it.halo.visible = it.edges.visible = it === selected; });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(app.clientWidth || 1, app.clientHeight || 1, false);
+    renderer.render(scene, camera); invalidate(4);
+    return url.indexOf('data:image/') === 0 ? url : '';
+  }
+  function saveVersion(name, into) { // `into` is the version to overwrite; leave it out to make a new one
+    commit();
+    if (!into && saves.list.length >= MAX_SAVES) { say('This page keeps up to ' + MAX_SAVES + ' versions. Delete one to save another.', true); return; }
+    const v = into || { id: 'v' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), name: cleanName(name) || nextName() };
+    const was = { plan: v.plan, thumb: v.thumb, saved: v.saved, current: saves.current };
+    v.plan = stateNow(); v.thumb = snapshot(); v.saved = Date.now();
+    if (!into) saves.list.unshift(v);
+    saves.current = v.id;
+    if (writeSaves()) { say('Saved “' + v.name + '”.'); return; }
+    if (into) { v.plan = was.plan; v.thumb = was.thumb; v.saved = was.saved; } else saves.list.shift();
+    saves.current = was.current;
+    say('Could not save: this browser has no room left for the page, or is not letting it keep anything.', true);
+  }
+  // Put a saved or received plan on screen. Undo brings back what was there.
+  function openPlan(plan) {
+    const before = stateNow();
+    touch();
+    try { applyState(plan); return true; } catch (e) { applyState(JSON.parse(before)); return false; }
+  }
+  function loadVersion(v) {
+    let plan = null;
+    try { plan = JSON.parse(v.plan); } catch (e) { plan = null; }
+    if (!plan || !openPlan(plan)) { say('“' + v.name + '” could not be opened.', true); return; }
+    v.plan = stateNow(); // anything that loading tidied up counts as saved
+    saves.current = v.id; writeSaves();
+    say('Loaded “' + v.name + '”. Undo brings back the plan you had before.');
+  }
+  function deleteVersion(v) {
+    saves.list.splice(saves.list.indexOf(v), 1);
+    if (saves.current === v.id) saves.current = null;
+    writeSaves(); say('Deleted “' + v.name + '”.');
+  }
+
+  // A plan as a code: only what differs from a brand-new item of each kind, to keep it short.
+  function slimPlan(d) {
+    return { i: d.items.map((o) => {
+      const T = TYPES[o.type], sz = {}, op = {};
+      if (o.size) Object.keys(o.size).forEach((k) => { if (o.size[k] !== T.size[k]) sz[k] = o.size[k]; });
+      Object.keys(o.opt || {}).forEach((k) => { if (JSON.stringify(o.opt[k]) !== JSON.stringify(T.opt[k])) op[k] = o.opt[k]; });
+      return [o.type, Math.round(o.x * 1000) / 1000, Math.round(o.z * 1000) / 1000, o.q, sz, op];
+    }), f: d.floor, w: d.wall };
+  }
+  function fatPlan(c) {
+    return { v: 4, items: c.i.slice(0, 60).filter(Array.isArray).map((a) => ({ type: a[0], x: a[1], z: a[2], q: a[3], size: a[4], opt: a[5] })), floor: c.f, wall: c.w };
+  }
+  function toCode(name) {
+    const text = JSON.stringify({ n: cleanName(name), p: slimPlan(JSON.parse(stateNow())) });
+    let bin = '';
+    new TextEncoder().encode(text).forEach((b) => { bin += String.fromCharCode(b); });
+    return CODE + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '.';
+  }
+  // The plan inside a piece of text, or null. The text can be a whole message or a link that holds a code.
+  function fromCode(text) {
+    const flat = String(text).replace(/\s+/g, ''), m = flat.match(/BATH1\.([A-Za-z0-9_-]{8,})\./) || flat.match(/BATH1\.([A-Za-z0-9_-]{8,})/);
+    if (!m) return null;
+    try {
+      let b = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      const bin = atob(b), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const o = JSON.parse(new TextDecoder().decode(bytes));
+      if (!o || !o.p || !Array.isArray(o.p.i)) return null;
+      return { name: cleanName(o.n), plan: fatPlan(o.p) };
+    } catch (e) { return null; }
+  }
+  // A link can carry a plan only where the page is an ordinary website, not inside another page.
+  let canLink = false;
+  try { canLink = window.top === window.self && /^https?:$/.test(location.protocol); } catch (e) { canLink = false; }
+
+  function when(ms) {
+    try { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function savesPanel(body) {
+    const match = matching(), cur = versionById(saves.current);
+    if (savesMsg) { body.appendChild(h('p', { class: 'msg' + (savesMsg.bad ? ' bad' : ''), id: 'saveMsg', role: 'status', text: savesMsg.text })); savesMsg = null; }
+    body.appendChild(h('p', { class: 'note', id: 'saveState', text: match ? 'This plan is saved as “' + match.name + '”.'
+      : cur ? 'This plan has changes that are not saved to “' + cur.name + '”.' : 'This plan is not saved as a version yet.' }));
+    if (canStore) {
+      const name = h('input', { id: 'vName', class: 'field', type: 'text', maxlength: '40', placeholder: 'Name, such as Double vanity', 'aria-label': 'Name for the new version', autocomplete: 'off' });
+      const saveNew = () => { saveVersion(name.value, null); renderPanel(); };
+      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveNew(); });
+      const rows = [h('div', { class: 'saverow' }, [name, button('vSave', 'Save new version', saveNew)])];
+      if (cur && !match) rows.push(h('div', { class: 'row' }, [button('vUpdate', 'Save changes to “' + cur.name + '”', () => { saveVersion('', cur); renderPanel(); })]));
+      body.appendChild(section('Save this plan', rows));
+      const list = h('ul', { class: 'versions' }, saves.list.map((v) => {
+        const acts = h('div', { class: 'vacts' });
+        const usual = () => {
+          acts.textContent = '';
+          acts.appendChild(button('vLoad-' + v.id, 'Load', () => { loadVersion(v); renderPanel(); }));
+          acts.appendChild(button('vDel-' + v.id, 'Delete', () => { // asks before deleting
+            acts.textContent = '';
+            acts.appendChild(button('vYes-' + v.id, 'Yes, delete', () => { deleteVersion(v); renderPanel(); }));
+            const keep = button('vNo-' + v.id, 'Keep', usual);
+            acts.appendChild(keep); keep.focus();
+          }));
+        };
+        usual();
+        const pic = v.thumb ? h('img', { src: v.thumb, alt: '', width: '72', height: '54' }) : h('span', { class: 'nopic' });
+        return h('li', { class: 'vrow' + (v === match ? ' now' : '') }, [pic, h('div', { class: 'vname', text: v.name }, [h('small', { text: 'Saved ' + when(v.saved) })]), acts]);
+      }));
+      body.appendChild(section('Your versions', [
+        saves.list.length ? list : h('p', { class: 'note', text: 'Nothing saved yet. Save this plan, keep changing things, and come back to it whenever you like.' }),
+        h('p', { class: 'note', text: 'Versions stay in this browser on this device. To keep one somewhere safer, or to open it somewhere else, copy the plan as a code.' })
+      ], h('span', { text: String(saves.list.length) })));
+    } else {
+      body.appendChild(h('p', { class: 'msg bad', text: 'This browser is not letting the page keep anything, so versions cannot be saved here. You can still copy the plan as a code.' }));
+    }
+
+    const out = h('textarea', { id: 'codeOut', class: 'codebox', rows: '3', readonly: '', hidden: '', 'aria-label': 'What was copied' });
+    const outNote = h('p', { class: 'note', id: 'codeNote', role: 'status', hidden: '' });
+    const show = (text, ok, what) => {
+      out.value = text; out.hidden = false; outNote.hidden = false;
+      outNote.textContent = ok ? 'Copied the ' + what + '. Paste it into a message, an email or a note.' : 'Select everything in the box below and copy it.';
+      if (!ok) { out.focus(); out.select(); }
+    };
+    const copy = (text, what) => {
+      try { navigator.clipboard.writeText(text).then(() => show(text, true, what), () => show(text, false, what)); } catch (e) { show(text, false, what); }
+    };
+    const nameNow = match ? match.name : '';
+    const copyRow = [button('cCopy', 'Copy this plan as a code', () => copy(toCode(nameNow), 'code'))];
+    if (canLink) copyRow.push(button('cLink', 'Copy a link', () => copy(location.href.split('#')[0] + '#plan=' + toCode(nameNow), 'link')));
+    const codeIn = h('textarea', { id: 'codeIn', class: 'codebox', rows: '2', placeholder: 'Paste a plan code here', 'aria-label': 'Paste a plan code', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off' });
+    const inNote = h('p', { class: 'msg bad', id: 'codeBad', role: 'status', hidden: '' });
+    body.appendChild(section('Move a plan to another device or person', [
+      h('div', { class: 'row' }, copyRow), outNote, out, codeIn, inNote,
+      h('div', { class: 'row' }, [button('cLoad', 'Load the pasted code', () => {
+        const got = fromCode(codeIn.value);
+        if (!got || !openPlan(got.plan)) { inNote.hidden = false; inNote.textContent = 'That is not a plan code this page can read. Paste the whole code; it starts with BATH1.'; return; }
+        saves.current = null; writeSaves();
+        say('Opened the plan from the code. Undo brings back the plan you had before. Save it as a version to keep it here.');
+        renderPanel();
+        if ($('vName')) $('vName').value = got.name;
+      })])
+    ]));
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const onCanvas = document.activeElement === canvas || document.activeElement === document.body;
+    if (e.key === 'Escape' && selected) { select(null); return; }
+    if (!onCanvas) return;
+    if (mode === 'walk') { if (/^(Arrow|[wasdWASD]$)/.test(e.key)) { keys[e.key.toLowerCase()] = true; e.preventDefault(); } return; }
+    if (!selected) return;
+    const step = (e.shiftKey ? 6 : 1) * IN, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (d) { e.preventDefault(); touch(); selected.x += d[0]; selected.z += d[1]; if (selected.T.wall) hangOnWall(selected); keepInRoom(selected); place(selected); refreshStatus(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); touch(); destroyItem(selected); rename(); openPanel(null); }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+  canvas.addEventListener('wheel', (e) => {
+    if (mode !== 'walk' || tween) return;
+    e.preventDefault();
+    const step = clamp(-e.deltaY * 0.004, -1, 1);
+    walkMove = null;
+    camera.position.x = clamp(camera.position.x - Math.sin(yaw) * step, 0.9 - W / 2, W / 2 - 0.9);
+    camera.position.z = clamp(camera.position.z - Math.cos(yaw) * step, 0.9 - D / 2, D / 2 - 0.9);
+  }, { passive: false });
+
+  /* ---------------- Pictures for the item library, drawn with the same 3D parts ---------------- */
+  function makeThumbs() {
+    const out = {};
+    try {
+      const sc = new THREE.Scene(); sc.environment = scene.environment;
+      sc.add(new THREE.HemisphereLight(0xffffff, 0xcfc8bc, 0.75));
+      const key = new THREE.DirectionalLight(0xffffff, 0.7); key.position.set(-3, 6, 5); sc.add(key);
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200), bb = new THREE.Box3(), mid = new THREE.Vector3(), ext = new THREE.Vector3();
+      renderer.setPixelRatio(1); renderer.setSize(128, 128, false);
+      BANK.forEach((type) => {
+        const T = TYPES[type], it = { type: type, T: T, size: T.size ? Object.assign({}, T.size) : null, opt: J(T.opt), mats: T.mats ? T.mats() : {} };
+        if (T.style) T.style(it);
+        const b = T.build(it, true);
+        if (b.wing) b.wing.visible = false;
+        sc.add(b.group);
+        bb.setFromObject(b.group); bb.getCenter(mid); bb.getSize(ext);
+        cam.position.set(-0.75, 0.55, 1).normalize().multiplyScalar(ext.length() * 0.5 / Math.sin(rad(15)) * 1.02).add(mid);
+        cam.lookAt(mid);
+        renderer.render(sc, cam);
+        out[type] = canvas.toDataURL('image/png');
+        sc.remove(b.group);
+        b.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+        Object.keys(it.mats).forEach((k) => it.mats[k].dispose());
+      });
+    } catch (e) { /* the library still works without pictures */ }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    return out;
+  }
+
+  /* ---------------- Frame loop ----------------
+     A new picture is drawn only when something has changed, which keeps phones cool. */
+  let frames = 30, frameNo = 0;
+  function invalidate(n) { frames = Math.max(frames, n || 3); }
+  ['pointerdown', 'pointerup', 'click', 'input', 'change', 'keydown', 'keyup', 'wheel'].forEach((ev) => document.addEventListener(ev, () => invalidate(4), true));
+  document.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') invalidate(4); }, true);
+  const proj = new THREE.Vector3();
+  function size() {
+    const w = app.clientWidth, h2 = app.clientHeight;
+    if (!w || !h2) return;
+    renderer.setSize(w, h2, false);
+    camera.aspect = w / h2; applyShift(); camera.updateProjectionMatrix();
+    refreshHint(); invalidate(6);
+    if (!userMoved && !tween) setView(mode, true);
+    else if (mode === 'walk' && !tween) { camera.fov = poseFor('walk').fov; camera.updateProjectionMatrix(); }
+  }
+  function updateLabels() {
+    const w = app.clientWidth, h2 = app.clientHeight;
+    for (let i = 0; i < labels.length; i++) {
+      const L = labels[i];
+      let show = L.kind === 'fix' ? showLabels : showDims && !(L.kind === 'out' && mode === 'walk');
+      if (show) {
+        if (L.item) proj.set(L.item.x, L.item.labelY, L.item.z); else proj.copy(L.pos);
+        world.localToWorld(proj); proj.project(camera);
+        if (proj.z > 1 || proj.z < -1) show = false;
+        else L.el.style.transform = 'translate(-50%,-50%) translate(' + ((proj.x * 0.5 + 0.5) * w).toFixed(1) + 'px,' + ((-proj.y * 0.5 + 0.5) * h2).toFixed(1) + 'px)';
+      }
+      if (show !== L.shown) { L.el.style.display = show ? '' : 'none'; L.shown = show; }
+    }
+  }
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (tween) stepTween(now);
+    else if (mode === 'walk') {
+      if (walkMove) {
+        const k = walkMove.dur ? Math.min(1, (now - walkMove.t0) / walkMove.dur) : 1, e = k * k * (3 - 2 * k);
+        camera.position.lerpVectors(walkMove.from, walkMove.to, e);
+        marker.material.opacity = 0.9 * (1 - k);
+        if (k >= 1) { walkMove = null; marker.visible = false; }
+      }
+      const turn = (keys.arrowleft || keys.a ? 1 : 0) - (keys.arrowright || keys.d ? 1 : 0);
+      const go = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
+      if (turn || go) invalidate(3);
+      if (turn) { yaw += turn * 1.7 * dt; camera.rotation.set(pitch, yaw, 0); }
+      if (go) {
+        walkMove = null; marker.visible = false;
+        camera.position.x = clamp(camera.position.x - Math.sin(yaw) * go * 4 * dt, 0.9 - W / 2, W / 2 - 0.9);
+        camera.position.z = clamp(camera.position.z - Math.cos(yaw) * go * 4 * dt, 0.9 - D / 2, D / 2 - 0.9);
+      }
+    } else controls.update();
+
+    const doorsMoving = Math.abs(doorTarget - doorAngle) > 0.001;
+    if (doorsMoving) {
+      doorAngle = RM ? doorTarget : doorAngle + (doorTarget - doorAngle) * Math.min(1, dt * 6);
+      applyDoors();
+    }
+    if (tween || walkMove || doorsMoving || pending) invalidate(4);
+    if (frames <= 0) return; // nothing has changed since the last picture
+    frames--; frameNo++;
+    // Hide whichever walls stand between the camera and the room. From almost
+    // straight overhead nothing is in the way, so every wall stays.
+    const lx = camera.position.x + W / 2, lz = camera.position.z + D / 2, above = camera.position.y - H;
+    const inTheWay = (outward) => outward > 0 && !(above > 0 && outward / above < 0.12);
+    wallN.visible = !inTheWay(-lz); wallS.visible = !inTheWay(lz - D);
+    wallW.visible = !inTheWay(-lx); wallE.visible = !inTheWay(lx - W);
+    // Fog and the near plane follow the camera distance, so the long-lens floor plan stays crisp.
+    const d = camera.position.length();
+    scene.fog.near = Math.max(40, d * 1.4); scene.fog.far = scene.fog.near + 80 + d;
+    const near = Math.max(0.2, Math.min(d * 0.2, d - 13, (camera.position.y + 0.2) * 0.9)); // as far out as the room and the paper allow: sharper depth
+    if (Math.abs(near - camera.near) > 0.01) { camera.near = near; camera.updateProjectionMatrix(); }
+
+    camera.updateMatrixWorld();
+    updateLabels();
+    renderer.render(scene, camera);
+  }
+
+  world.updateMatrixWorld(true);
+  thumbs = makeThumbs();
+  restore();
+  readSaves();
+  const linked = location.hash.indexOf('plan=') > 0 ? fromCode(location.hash) : null;
+  let cameByLink = false;
+  if (linked && openPlan(linked.plan)) {
+    cameByLink = true; saves.current = null;
+    say('Opened the plan from the link. Undo brings back the plan that was here before. Save it as a version to keep it here.');
+    try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { /* the link stays as it is */ }
+  }
+  if (window.ResizeObserver) new ResizeObserver(size).observe(app); else window.addEventListener('resize', size);
+  size();
+  setView('overview', true);
+  if (cameByLink) { openPanel('saves'); if ($('vName')) $('vName').value = linked.name; }
+  requestAnimationFrame(frame);
+
+  // Small hook so the plan can be checked from outside the page.
+  window.__bath = { items: items, setView: setView, camera: camera, controls: controls, clashes: clashes, worldPoly: worldPoly, select: select, resize: resize, toCode: toCode, fromCode: fromCode, versions: () => saves };
+})();
+</script>
+</body>
+</html>
